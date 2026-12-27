@@ -18,6 +18,7 @@ from gramps.gen.lib import EventType, Person
 from gramps.gen.utils.place import conv_lat_lon
 
 from vorschlaege import Abgelehnt
+from uebersetzung import _
 
 GESCHLECHT = {Person.MALE: "M", Person.FEMALE: "F", Person.UNKNOWN: "U"}
 
@@ -235,7 +236,7 @@ def _handles_aus_regeln(regeln):
     for regel in r.get("rules", []):
         if regel.get("name") == "MatchesQuery":
             return re.findall(r'"([0-9a-f]+)"', regel["values"][0])
-    raise Fehler(400, "Filter wird im Prototyp nicht unterstützt")
+    raise Fehler(400, _("This filter is not supported yet"))
 
 
 def _schluessel(d, keys):
@@ -362,8 +363,8 @@ class Dienst:
             except Abgelehnt as e:
                 raise Fehler(422, str(e))
         if methode in ("POST", "PUT", "DELETE"):
-            raise Fehler(422, "Im Desktop-Modus kann gwAnd das noch nicht vorschlagen")
-        raise Fehler(501, f"Im Prototyp nicht umgesetzt: {methode} {u.path}")
+            raise Fehler(422, _("With Gramps Desktop, gwAnd cannot propose this yet"))
+        raise Fehler(501, _("Not implemented yet: {request}").format(request=f"{methode} {u.path}"))
 
     def metadata(self):
         db = self.db

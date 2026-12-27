@@ -15,6 +15,8 @@ from gramps.gen.datehandler import displayer as datumsanzeige
 from gramps.gen.display.name import displayer as namen
 from gramps.gen.lib import Date, Event, EventRef, EventRoleType, EventType
 
+from uebersetzung import _
+
 
 class Abgelehnt(Exception):
     pass
@@ -86,7 +88,8 @@ class Vorschlaege:
         aus = []
         for o in objekte:
             if o.get("_class") != "Event":
-                raise Abgelehnt(f"Im Desktop-Modus kann gwAnd bisher nur Ereignisse vorschlagen, nicht {o.get('_class')}")
+                raise Abgelehnt(_("With Gramps Desktop, gwAnd can only propose events so far, not {kind}").format(
+                    kind=o.get("_class")))
             self.offen_objekte[o["handle"]] = o
             aus.append({"type": "add", "handle": o["handle"], "_class": "Event", "new": {"gramps_id": ""}})
         return aus
@@ -94,14 +97,14 @@ class Vorschlaege:
     def person_aendern(self, db, handle, neu):
         person = db.get_person_from_handle(handle)
         if person is None:
-            raise Abgelehnt("Person nicht gefunden")
+            raise Abgelehnt(_("Person not found"))
         alt_refs = [r.ref for r in person.get_event_ref_list()]
         neu_refs = [r["ref"] for r in neu.get("event_ref_list", [])]
         if neu_refs[: len(alt_refs)] != alt_refs:
-            raise Abgelehnt("Im Desktop-Modus nur Hinzufügen: vorhandene Ereignisse werden nicht geändert oder entfernt")
+            raise Abgelehnt(_("With Gramps Desktop only adding works: existing events are not changed or removed"))
         dazu = neu_refs[len(alt_refs):]
         if not dazu or any(h not in self.offen_objekte for h in dazu):
-            raise Abgelehnt("Im Desktop-Modus nur Hinzufügen: diese Änderung wird nicht unterstützt")
+            raise Abgelehnt(_("With Gramps Desktop only adding works: this change is not supported"))
         for h in dazu:
             ev = self.offen_objekte.pop(h)
             rolle = next(r.get("role", "Primary") for r in neu["event_ref_list"] if r["ref"] == h)
@@ -124,15 +127,15 @@ class Vorschlaege:
         e = v["ereignis"]
         art = str(_typ(e.get("type", "Unknown"), EventType))
         datum = _datum(e.get("date"))
-        datum_text = datumsanzeige.display(datum) if datum and not datum.is_empty() else "ohne Datum"
-        text = f" „{e['description']}“" if e.get("description") else ""
+        datum_text = datumsanzeige.display(datum) if datum and not datum.is_empty() else _("without date")
+        text = f' "{e["description"]}"' if e.get("description") else ""
         return f"{v['person_name']}: {art} {datum_text}{text}"
 
     def uebernehmen(self, db, vid):
         v = next(x for x in self.liste if x["id"] == vid)
         person = db.get_person_from_handle(v["person"])
         if person is None:
-            raise Abgelehnt("Die Person gibt es im Baum nicht mehr")
+            raise Abgelehnt(_("The person no longer exists in the tree"))
         e = v["ereignis"]
         ev = Event()
         ev.set_handle(e["handle"])  # Handle von gwAnd, damit das Handy es wiedererkennt
@@ -143,7 +146,7 @@ class Vorschlaege:
             ev.set_date_object(datum)
         if e.get("place"):
             if db.get_place_from_handle(e["place"]) is None:
-                raise Abgelehnt("Der Ort des Vorschlags fehlt im Baum")
+                raise Abgelehnt(_("The place of the proposal is missing in the tree"))
             ev.set_place_handle(e["place"])
         ref = EventRef()
         ref.set_reference_handle(ev.get_handle())

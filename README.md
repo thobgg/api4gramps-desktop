@@ -1,50 +1,58 @@
 # api4gramps-desktop
 
-**Mobile Access** ist eine Erweiterung (Gramplet) für [Gramps Desktop](https://gramps-project.org/) 6.0. Sie
-beantwortet einen Teil der Gramps Web API direkt aus dem laufenden Gramps Desktop. So kann die Android-App
-[gwAnd](https://github.com/thobgg/gwAnd) einen Stammbaum zeigen, der nur in Gramps Desktop gepflegt wird, ohne
-Gramps-Web-Server.
+English | [Deutsch](README.de.md)
 
-Kein offizielles Projekt von Gramps oder Gramps Web.
+**Mobile Access** is an extension (gramplet) for [Gramps Desktop](https://gramps-project.org/) 6.0. It answers
+part of the Gramps Web API directly from the running Gramps Desktop. This lets the Android app
+[gwAnd](https://github.com/thobgg/gwAnd) show a family tree that is maintained only in Gramps Desktop, without a
+Gramps Web server.
 
-**Stand: Vorschau.** Getestet unter Linux mit Gramps 6.0.6. Unter Windows noch nicht ausprobiert. Verbinden per
-QR-Code braucht gwAnd ab Version 1.5 (noch nicht erschienen); mit älteren Versionen geht die Anmeldung von Hand.
+Not an official project of Gramps or Gramps Web.
 
-## So funktioniert es
+**Status: preview.** Tested on Linux with Gramps 6.0.6. Not yet tried on Windows. Connecting by QR code needs
+gwAnd 1.5 or later (not yet released); with older versions you log in by hand.
 
-- Im Gramplet „Mobile Access“ wählen, ob der Dienst im Heimnetz erreichbar sein soll, dann einschalten.
-- Gramps zeigt einen QR-Code. Mit der Handykamera oder dem Knopf „QR-Code scannen“ in gwAnd scannen und die
-  Rückfrage bestätigen. Von Hand geht es mit der angezeigten Adresse, dem Benutzernamen `gwand` und dem Code als
-  Passwort. Der Code gilt für eine Anmeldung, danach zeigt Gramps einen neuen.
-- gwAnd liest Personen, Lebenslauf, Familie und Jahrestage aus dem geöffneten Stammbaum.
-- Schreiben geht nur als Vorschlag: Ein neues Ereignis aus gwAnd erscheint im Gramplet in einer Liste.
-  Erst „Übernehmen“ schreibt es in den Stammbaum, in einem Schritt, den Bearbeiten › Rückgängig zurücknimmt.
-  Das Ereignis wird nach Datum einsortiert.
-- Andere Änderungen (löschen, Namen ändern, Personen anlegen) lehnt die Erweiterung mit Begründung ab.
+## How it works
 
-Gramps Desktop bleibt das einzige Programm, das den Stammbaum öffnet. Alle Zugriffe laufen über die Verbindung,
-die Gramps ohnehin offen hat.
+- In the "Mobile Access" gramplet, choose whether the service should be reachable in the home network, then
+  switch it on.
+- Gramps shows a QR code. Scan it with the phone camera or with the "Scan QR code from Gramps Desktop" button in gwAnd and confirm the
+  question. By hand, use the address shown, the user name `gwand` and the code as password. The code is valid for
+  one login, then Gramps shows a new one.
+- gwAnd reads people, life events, families and anniversaries from the open family tree.
+- Writing works only as a proposal: a new event from gwAnd appears in a list in the gramplet. Only "Accept" writes
+  it to the family tree, in one step that Edit › Undo reverts. The event is sorted in by date.
+- Other changes (deleting, renaming, adding people) are refused with a reason.
 
-## Sicherheit
+Gramps Desktop stays the only program that opens the family tree. All access goes through the connection Gramps
+already has open.
 
-- Ohne Heimnetz-Haken lauscht der Dienst nur auf diesem Rechner (127.0.0.1).
-- Mit Haken ist er im ganzen Heimnetz erreichbar. Die Verbindung ist unverschlüsselt (HTTP). Nur im eigenen,
-  vertrauenswürdigen Netz nutzen, nicht in öffentlichen WLANs.
-- Eine Firewall auf dem Rechner muss den gewählten TCP-Port (Vorgabe 5059) aus dem Heimnetz zulassen.
+## Security
 
-## Grenzen
+- Without the home network option, the service listens only on this computer (127.0.0.1).
+- With the option, it is reachable from the whole home network. The connection is not encrypted (HTTP). Use it
+  only in your own trusted network, not on public Wi-Fi.
+- A firewall on the computer must allow the chosen TCP port (default 5059) from the home network.
 
-- Nach einem Neustart von Gramps muss man gwAnd neu verbinden.
-- Fotos, Suche, Orts- und Quellenseiten fehlen noch.
-- Das Gramplet ist bisher nur deutsch.
-- Der QR-Code braucht das Python-Paket `qrcode`. Fehlt es, zeigt das Gramplet nur Adresse und Code.
+## Limits
 
-## Einrichten zum Ausprobieren
+- After restarting Gramps, gwAnd has to connect again.
+- Photos, search, place and source pages are still missing.
+- The gramplet is available in English and German.
+- The QR code needs the Python package `qrcode`. Without it, the gramplet shows only address and code.
 
-Den Ordner `MobileAccess` in den Plugin-Ordner von Gramps kopieren (unter Linux `~/.gramps/gramps60/plugins/`,
-kein Symlink, Gramps folgt ihnen beim Suchen nicht), Gramps neu starten und auf der Übersicht das Gramplet
-„Mobile Access“ hinzufügen.
+## Installing for testing
 
-## Lizenz
+Copy the folder `MobileAccess` into the Gramps plugin folder (on Linux `~/.gramps/gramps60/plugins/`; no symlink,
+Gramps does not follow them when searching), restart Gramps and add the "Mobile Access" gramplet to the dashboard.
 
-GPL-2.0-or-later, siehe [LICENSE](LICENSE). Die Erweiterung enthält keinen Code aus gramps-web-api.
+## Translations
+
+Texts are English in the code. Translations live in `MobileAccess/po/<language>-local.po` and are compiled to
+`MobileAccess/locale/<language>/LC_MESSAGES/addon.mo`:
+
+    msgfmt -o MobileAccess/locale/de/LC_MESSAGES/addon.mo MobileAccess/po/de-local.po
+
+## License
+
+GPL-2.0-or-later, see [LICENSE](LICENSE). The extension contains no code from gramps-web-api.

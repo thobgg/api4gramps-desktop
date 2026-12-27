@@ -19,6 +19,7 @@ from gramps.gen.plug import Gramplet
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))  # webapi.py liegt daneben
 from webapi import Dienst, Fehler  # noqa: E402
 from vorschlaege import Abgelehnt, Vorschlaege  # noqa: E402
+from uebersetzung import _  # noqa: E402
 
 # Einstellungen (Gramps legt MobileAccess.ini im Plugin-Ordner an)
 CONFIG = config.register_manager("MobileAccess")
@@ -67,14 +68,14 @@ class MobileAccessGramplet(Gramplet):
         zeile.pack_start(self.zustand, False, False, 0)
         # Heimnetz und Port: nur bei ausgeschaltetem Dienst änderbar, gelten beim nächsten Einschalten
         netz = Gtk.Box(spacing=12)
-        self.heimnetz = Gtk.CheckButton(label="Im Heimnetz erreichbar (sonst nur dieser Rechner)")
+        self.heimnetz = Gtk.CheckButton(label=_("Reachable in the home network (otherwise only this computer)"))
         self.heimnetz.set_active(CONFIG.get("netz.heimnetz"))
         self.heimnetz.connect("toggled", self.einstellung_geaendert)
         self.port = Gtk.SpinButton.new_with_range(1024, 65535, 1)
         self.port.set_value(CONFIG.get("netz.port"))
         self.port.connect("value-changed", self.einstellung_geaendert)
         netz.pack_start(self.heimnetz, False, False, 0)
-        netz.pack_start(Gtk.Label(label="Port"), False, False, 0)
+        netz.pack_start(Gtk.Label(label=_("Port")), False, False, 0)
         netz.pack_start(self.port, False, False, 0)
         # QR-Code zum Koppeln: gwAnd per Handykamera scannen statt Adresse und Code abzutippen
         self.qr = Gtk.DrawingArea()
@@ -88,7 +89,7 @@ class MobileAccessGramplet(Gramplet):
         box.pack_start(netz, False, False, 0)
         box.pack_start(self.qr, False, False, 0)
         box.pack_start(self.info, False, False, 0)
-        box.pack_start(Gtk.Label(label="Vorschläge vom Handy (werden erst nach „Übernehmen“ gespeichert):",
+        box.pack_start(Gtk.Label(label=_("Proposals from the phone (saved only after \"Accept\"):"),
                                  xalign=0), False, False, 0)
         self.listbox = Gtk.ListBox()
         self.listbox.set_selection_mode(Gtk.SelectionMode.NONE)
@@ -119,16 +120,18 @@ class MobileAccessGramplet(Gramplet):
         if self.qr_matrix:
             groesse = (len(self.qr_matrix) + 8) * 4
             self.qr.set_size_request(groesse, groesse)
-            hinweis = "Mit der Handykamera scannen, gwAnd fragt dann nach."
+            hinweis = _("Scan with the phone camera, gwAnd will ask for confirmation.")
         else:
             self.qr.set_size_request(0, 0)
-            hinweis = "QR-Code fehlt: Python-Paket „qrcode“ ist nicht installiert."
+            hinweis = _("No QR code: the Python package \"qrcode\" is not installed.")
         self.qr.queue_draw()
-        netz = (f"Das Handy muss im selben WLAN sein; eine Firewall muss TCP-Port {self.lauscht} aus dem Heimnetz "
-                "zulassen. Die Verbindung ist unverschlüsselt, daher nur im eigenen Heimnetz nutzen.\n"
-                if self.im_lan else "Nur dieser Rechner: ein Handy erreicht das nur über USB (adb reverse).\n")
-        self.info.set_text(f"{hinweis}\nOder von Hand: Adresse {adresse}, Code (als Passwort) {self.code}\n"
-                           f"Der Code gilt für eine Anmeldung, danach erscheint ein neuer.\n{netz}")
+        netz = (_("The phone must be in the same Wi-Fi network; a firewall must allow TCP port {port} from the home "
+                  "network. The connection is not encrypted, so use it only in your own home network.").format(
+                    port=self.lauscht)
+                if self.im_lan else _("Only this computer: a phone can reach it only via USB (adb reverse)."))
+        hand = _("Or by hand: address {address}, code (as password) {code}").format(address=adresse, code=self.code)
+        einmal = _("The code is valid for one login, then a new one appears.")
+        self.info.set_text(f"{hinweis}\n{hand}\n{einmal}\n{netz}")
 
     def neuer_code(self):
         if self.server is None:
@@ -166,10 +169,10 @@ class MobileAccessGramplet(Gramplet):
         self.heimnetz.set_sensitive(not an)
         self.port.set_sensitive(not an)
         if an:
-            self.zustand.set_markup("<b>Für gwAnd freigegeben</b>")
+            self.zustand.set_markup("<b>%s</b>" % _("Shared with gwAnd"))
         else:
-            self.zustand.set_text("Für gwAnd freigeben (aus)")
-            self.info.set_text("gwAnd kann nicht zugreifen.")
+            self.zustand.set_text(_("Share with gwAnd (off)"))
+            self.info.set_text(_("gwAnd has no access."))
             self.qr_matrix = None
             self.qr.set_size_request(0, 0)
             self.qr.queue_draw()
@@ -184,7 +187,7 @@ class MobileAccessGramplet(Gramplet):
         db = self.dbstate.db
         if not db.is_open():
             self.knopf.set_active(False)
-            self.info.set_text("Kein Stammbaum geöffnet.")
+            self.info.set_text(_("No family tree open."))
             return
         self.code = secrets.token_urlsafe(12)
         self.code_fuer_test()
@@ -222,7 +225,8 @@ class MobileAccessGramplet(Gramplet):
         except OSError as e:
             self.server = None
             self.knopf.set_active(False)
-            self.info.set_text(f"Port {self.lauscht} lässt sich nicht öffnen ({e.strerror}). Anderen Port wählen.")
+            self.info.set_text(_("Port {port} cannot be opened ({error}). Choose another port.").format(
+                port=self.lauscht, error=e.strerror))
             return
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         self.zeige_zustand(True)
@@ -237,9 +241,9 @@ class MobileAccessGramplet(Gramplet):
             zeile = Gtk.Box(spacing=6)
             text = Gtk.Label(label=f"{v['zeit']}  {Vorschlaege.beschreibung(v)}", xalign=0)
             text.set_line_wrap(True)
-            ja = Gtk.Button(label="Übernehmen")
+            ja = Gtk.Button(label=_("Accept"))
             ja.connect("clicked", self.uebernehmen, v["id"])
-            nein = Gtk.Button(label="Verwerfen")
+            nein = Gtk.Button(label=_("Discard"))
             nein.connect("clicked", self.verwerfen, v["id"])
             zeile.pack_start(text, True, True, 0)
             zeile.pack_start(ja, False, False, 0)
@@ -250,13 +254,13 @@ class MobileAccessGramplet(Gramplet):
     def uebernehmen(self, _knopf, vid):
         try:
             gid = self.vorschlaege.uebernehmen(self.dbstate.db, vid)
-            self.meldung.set_text(f"Übernommen als {gid}. Rückgängig: Bearbeiten › Rückgängig.")
+            self.meldung.set_text(_("Accepted as {id}. To revert: Edit › Undo.").format(id=gid))
         except Abgelehnt as e:
-            self.meldung.set_text(f"Nicht übernommen: {e}")
+            self.meldung.set_text(_("Not accepted: {reason}").format(reason=e))
 
     def verwerfen(self, _knopf, vid):
         self.vorschlaege.verwerfen(vid)
-        self.meldung.set_text("Vorschlag verworfen.")
+        self.meldung.set_text(_("Proposal discarded."))
 
     def stoppen(self):
         if self.server:
@@ -284,7 +288,7 @@ class MobileAccessGramplet(Gramplet):
         def ausfuehren():
             try:
                 if not self.dbstate.db.is_open():
-                    raise Fehler(503, "Kein Stammbaum geöffnet")
+                    raise Fehler(503, _("No family tree open."))
                 self.dienst.db = self.dbstate.db
                 ergebnis["r"] = self.dienst.bearbeite(methode, pfad, kopf, rumpf)
             except Fehler as e:
@@ -298,5 +302,5 @@ class MobileAccessGramplet(Gramplet):
 
         GLib.idle_add(ausfuehren)
         if not fertig.wait(30):
-            return 504, {"error": {"code": 504, "message": "Gramps antwortet nicht"}}, {}
+            return 504, {"error": {"code": 504, "message": _("Gramps does not respond")}}, {}
         return ergebnis["r"]
