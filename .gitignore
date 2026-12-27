@@ -1,5 +1,5 @@
 __pycache__/
 *.pyc
-GwandDienst/code.txt
-GwandDienst/vorschlaege-*.json
+MobileAccess/*.ini
+MobileAccess/vorschlaege-*.json
 *.neu

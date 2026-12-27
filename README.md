@@ -1,18 +1,21 @@
 # api4gramps-desktop
 
-Erweiterung (Gramplet) für [Gramps Desktop](https://gramps-project.org/) 6.0. Sie beantwortet einen Teil der
-Gramps Web API direkt aus dem laufenden Gramps Desktop. So kann die Android-App
+**Mobile Access** ist eine Erweiterung (Gramplet) für [Gramps Desktop](https://gramps-project.org/) 6.0. Sie
+beantwortet einen Teil der Gramps Web API direkt aus dem laufenden Gramps Desktop. So kann die Android-App
 [gwAnd](https://github.com/thobgg/gwAnd) einen Stammbaum zeigen, der nur in Gramps Desktop gepflegt wird, ohne
 Gramps-Web-Server.
 
 Kein offizielles Projekt von Gramps oder Gramps Web.
 
-**Stand: Prototyp.** Getestet unter Linux mit Gramps 6.0.6 und gwAnd 1.4.1. Unter Windows noch nicht ausprobiert.
+**Stand: Vorschau.** Getestet unter Linux mit Gramps 6.0.6. Unter Windows noch nicht ausprobiert. Verbinden per
+QR-Code braucht gwAnd ab Version 1.5 (noch nicht erschienen); mit älteren Versionen geht die Anmeldung von Hand.
 
 ## So funktioniert es
 
-- Im Gramplet „Für gwAnd freigeben“ einschalten. Gramps zeigt Adresse und einen Zugangscode, der in gwAnd als
-  Passwort dient.
+- Im Gramplet „Mobile Access“ wählen, ob der Dienst im Heimnetz erreichbar sein soll, dann einschalten.
+- Gramps zeigt einen QR-Code. Mit der Handykamera oder dem Knopf „QR-Code scannen“ in gwAnd scannen und die
+  Rückfrage bestätigen. Von Hand geht es mit der angezeigten Adresse, dem Benutzernamen `gwand` und dem Code als
+  Passwort. Der Code gilt für eine Anmeldung, danach zeigt Gramps einen neuen.
 - gwAnd liest Personen, Lebenslauf, Familie und Jahrestage aus dem geöffneten Stammbaum.
 - Schreiben geht nur als Vorschlag: Ein neues Ereignis aus gwAnd erscheint im Gramplet in einer Liste.
   Erst „Übernehmen“ schreibt es in den Stammbaum, in einem Schritt, den Bearbeiten › Rückgängig zurücknimmt.
@@ -22,17 +25,25 @@ Kein offizielles Projekt von Gramps oder Gramps Web.
 Gramps Desktop bleibt das einzige Programm, das den Stammbaum öffnet. Alle Zugriffe laufen über die Verbindung,
 die Gramps ohnehin offen hat.
 
+## Sicherheit
+
+- Ohne Heimnetz-Haken lauscht der Dienst nur auf diesem Rechner (127.0.0.1).
+- Mit Haken ist er im ganzen Heimnetz erreichbar. Die Verbindung ist unverschlüsselt (HTTP). Nur im eigenen,
+  vertrauenswürdigen Netz nutzen, nicht in öffentlichen WLANs.
+- Eine Firewall auf dem Rechner muss den gewählten TCP-Port (Vorgabe 5059) aus dem Heimnetz zulassen.
+
 ## Grenzen
 
-- Der Dienst lauscht nur auf 127.0.0.1. Ein Handy erreicht ihn bisher nur über USB (`adb reverse tcp:5059 tcp:5059`).
-- Nach einem Neustart von Gramps muss man sich in gwAnd neu anmelden.
+- Nach einem Neustart von Gramps muss man gwAnd neu verbinden.
 - Fotos, Suche, Orts- und Quellenseiten fehlen noch.
 - Das Gramplet ist bisher nur deutsch.
+- Der QR-Code braucht das Python-Paket `qrcode`. Fehlt es, zeigt das Gramplet nur Adresse und Code.
 
 ## Einrichten zum Ausprobieren
 
-Den Ordner `GwandDienst` nach `~/.gramps/gramps60/plugins/` kopieren (kein Symlink, Gramps folgt ihnen beim Suchen
-nicht), Gramps neu starten und auf der Übersicht das Gramplet „gwAnd-Dienst“ hinzufügen.
+Den Ordner `MobileAccess` in den Plugin-Ordner von Gramps kopieren (unter Linux `~/.gramps/gramps60/plugins/`,
+kein Symlink, Gramps folgt ihnen beim Suchen nicht), Gramps neu starten und auf der Übersicht das Gramplet
+„Mobile Access“ hinzufügen.
 
 ## Lizenz
 

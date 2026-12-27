@@ -1,5 +1,5 @@
 """
-gwAnd-Dienst als Gramplet (Prototyp). Der HTTP-Server läuft in einem eigenen Thread; jede Anfrage wird mit
+Mobile Access als Gramplet (Vorschau). Der HTTP-Server läuft in einem eigenen Thread; jede Anfrage wird mit
 GLib.idle_add im Hauptthread von Gramps gegen den geöffneten Baum (self.dbstate.db) beantwortet. Gramps Desktop
 bleibt damit der einzige, der den Baum öffnet; keine zweite Verbindung, keine Sperrfrage.
 """
@@ -13,15 +13,18 @@ import urllib.parse
 
 from gi.repository import GLib, Gtk
 
+from gramps.gen.config import config
 from gramps.gen.plug import Gramplet
 
-sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))  # gwand_dienst.py liegt daneben
-from gwand_dienst import Dienst, Fehler  # noqa: E402
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))  # webapi.py liegt daneben
+from webapi import Dienst, Fehler  # noqa: E402
 from vorschlaege import Abgelehnt, Vorschlaege  # noqa: E402
 
-PORT = int(os.environ.get("GWAND_PORT", "5059"))
-# Test: GWAND_LAN=1 lauscht im Heimnetz statt nur auf diesem Rechner (noch ohne Kopplung, Code geht unverschlüsselt)
-IM_LAN = bool(os.environ.get("GWAND_LAN"))
+# Einstellungen (Gramps legt MobileAccess.ini im Plugin-Ordner an)
+CONFIG = config.register_manager("MobileAccess")
+CONFIG.register("netz.heimnetz", False)  # False: nur dieser Rechner (127.0.0.1), True: alle Schnittstellen
+CONFIG.register("netz.port", 5059)
+CONFIG.load()
 
 
 def qr_matrix(text):
@@ -49,7 +52,7 @@ def heimnetz_adresse():
         s.close()
 
 
-class GwandDienstGramplet(Gramplet):
+class MobileAccessGramplet(Gramplet):
     def init(self):
         self.server = None
         self.code = None
@@ -62,6 +65,17 @@ class GwandDienstGramplet(Gramplet):
         self.zustand = Gtk.Label(xalign=0)
         zeile.pack_start(self.knopf, False, False, 0)
         zeile.pack_start(self.zustand, False, False, 0)
+        # Heimnetz und Port: nur bei ausgeschaltetem Dienst änderbar, gelten beim nächsten Einschalten
+        netz = Gtk.Box(spacing=12)
+        self.heimnetz = Gtk.CheckButton(label="Im Heimnetz erreichbar (sonst nur dieser Rechner)")
+        self.heimnetz.set_active(CONFIG.get("netz.heimnetz"))
+        self.heimnetz.connect("toggled", self.einstellung_geaendert)
+        self.port = Gtk.SpinButton.new_with_range(1024, 65535, 1)
+        self.port.set_value(CONFIG.get("netz.port"))
+        self.port.connect("value-changed", self.einstellung_geaendert)
+        netz.pack_start(self.heimnetz, False, False, 0)
+        netz.pack_start(Gtk.Label(label="Port"), False, False, 0)
+        netz.pack_start(self.port, False, False, 0)
         # QR-Code zum Koppeln: gwAnd per Handykamera scannen statt Adresse und Code abzutippen
         self.qr = Gtk.DrawingArea()
         self.qr.set_size_request(0, 0)
@@ -71,6 +85,7 @@ class GwandDienstGramplet(Gramplet):
         self.info.set_line_wrap(True)
         self.info.set_selectable(True)
         box.pack_start(zeile, False, False, 0)
+        box.pack_start(netz, False, False, 0)
         box.pack_start(self.qr, False, False, 0)
         box.pack_start(self.info, False, False, 0)
         box.pack_start(Gtk.Label(label="Vorschläge vom Handy (werden erst nach „Übernehmen“ gespeichert):",
@@ -88,11 +103,16 @@ class GwandDienstGramplet(Gramplet):
         box.show_all()
         self.zeige_zustand(False)
 
-    # ── Ein/Aus ─────────────────────────────────────────────────────────
+    # ── Einstellungen ───────────────────────────────────────────────────
+    def einstellung_geaendert(self, *_):
+        CONFIG.set("netz.heimnetz", self.heimnetz.get_active())
+        CONFIG.set("netz.port", self.port.get_value_as_int())
+        CONFIG.save()
+
     # ── Kopplung ────────────────────────────────────────────────────────
     def kopplung_zeigen(self):
         """QR-Code und Text mit Adresse und aktuellem Code. Der Code gilt für EINE Anmeldung (danach neuer_code)."""
-        adresse = f"http://{heimnetz_adresse() if IM_LAN else '127.0.0.1'}:{PORT}"
+        adresse = f"http://{heimnetz_adresse() if self.im_lan else '127.0.0.1'}:{self.lauscht}"
         link = "https://gwand.bgg-home.de/connect#" + urllib.parse.urlencode(
             {"url": adresse, "code": self.code, "tree": self.dbstate.db.get_dbname()}, quote_via=urllib.parse.quote)
         self.qr_matrix = qr_matrix(link)
@@ -104,8 +124,11 @@ class GwandDienstGramplet(Gramplet):
             self.qr.set_size_request(0, 0)
             hinweis = "QR-Code fehlt: Python-Paket „qrcode“ ist nicht installiert."
         self.qr.queue_draw()
+        netz = (f"Das Handy muss im selben WLAN sein; eine Firewall muss TCP-Port {self.lauscht} aus dem Heimnetz "
+                "zulassen. Die Verbindung ist unverschlüsselt, daher nur im eigenen Heimnetz nutzen.\n"
+                if self.im_lan else "Nur dieser Rechner: ein Handy erreicht das nur über USB (adb reverse).\n")
         self.info.set_text(f"{hinweis}\nOder von Hand: Adresse {adresse}, Code (als Passwort) {self.code}\n"
-                           "Der Code gilt für eine Anmeldung, danach erscheint ein neuer.")
+                           f"Der Code gilt für eine Anmeldung, danach erscheint ein neuer.\n{netz}")
 
     def neuer_code(self):
         if self.server is None:
@@ -117,8 +140,8 @@ class GwandDienstGramplet(Gramplet):
         return False
 
     def code_fuer_test(self):
-        """Nur für automatische Tests (GWAND_CODEDATEI=Pfad): aktuellen Code in eine Datei, nur für den Besitzer lesbar."""
-        pfad = os.environ.get("GWAND_CODEDATEI")
+        """Nur für automatische Tests (MOBILEACCESS_CODEDATEI=Pfad): aktuellen Code in eine Datei, nur für den Besitzer lesbar."""
+        pfad = os.environ.get("MOBILEACCESS_CODEDATEI")
         if pfad:
             with open(os.open(pfad, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
                 f.write(self.code)
@@ -140,6 +163,8 @@ class GwandDienstGramplet(Gramplet):
         return False
 
     def zeige_zustand(self, an):
+        self.heimnetz.set_sensitive(not an)
+        self.port.set_sensitive(not an)
         if an:
             self.zustand.set_markup("<b>Für gwAnd freigegeben</b>")
         else:
@@ -189,7 +214,16 @@ class GwandDienstGramplet(Gramplet):
             def log_message(self, *a):
                 pass
 
-        self.server = http.server.ThreadingHTTPServer(("0.0.0.0" if IM_LAN else "127.0.0.1", PORT), Handler)
+        self.im_lan = self.heimnetz.get_active()
+        self.lauscht = self.port.get_value_as_int()
+        try:
+            self.server = http.server.ThreadingHTTPServer(("0.0.0.0" if self.im_lan else "127.0.0.1", self.lauscht),
+                                                          Handler)
+        except OSError as e:
+            self.server = None
+            self.knopf.set_active(False)
+            self.info.set_text(f"Port {self.lauscht} lässt sich nicht öffnen ({e.strerror}). Anderen Port wählen.")
+            return
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         self.zeige_zustand(True)
         self.dienst.nach_anmeldung = lambda: GLib.idle_add(self.neuer_code)
@@ -238,8 +272,8 @@ class GwandDienstGramplet(Gramplet):
         # anderer Baum geöffnet oder geschlossen: sicherheitshalber ausschalten
         if self.server:
             self.knopf.set_active(False)
-        # Prototyp-Test ohne Klick: mit GWAND_AUTOSTART=1 nach dem Öffnen eines Baums einschalten
-        if os.environ.get("GWAND_AUTOSTART") and self.dbstate.db.is_open():
+        # Test ohne Klick: mit MOBILEACCESS_AUTOSTART=1 nach dem Öffnen eines Baums einschalten
+        if os.environ.get("MOBILEACCESS_AUTOSTART") and self.dbstate.db.is_open():
             self.knopf.set_active(True)
 
     # ── Anfrage im Hauptthread ──────────────────────────────────────────
