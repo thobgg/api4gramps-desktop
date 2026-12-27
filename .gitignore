@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+GwandDienst/code.txt
+GwandDienst/vorschlaege-*.json
+*.neu
