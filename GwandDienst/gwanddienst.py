@@ -9,6 +9,7 @@ import os
 import secrets
 import sys
 import threading
+import urllib.parse
 
 from gi.repository import GLib, Gtk
 
@@ -18,7 +19,34 @@ sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))  # gwand_dienst.
 from gwand_dienst import Dienst, Fehler  # noqa: E402
 from vorschlaege import Abgelehnt, Vorschlaege  # noqa: E402
 
-PORT = 5059
+PORT = int(os.environ.get("GWAND_PORT", "5059"))
+# Test: GWAND_LAN=1 lauscht im Heimnetz statt nur auf diesem Rechner (noch ohne Kopplung, Code geht unverschlüsselt)
+IM_LAN = bool(os.environ.get("GWAND_LAN"))
+
+
+def qr_matrix(text):
+    """QR-Code als Liste von Zeilen (True = schwarz), ohne Rand; None, wenn das Paket qrcode fehlt."""
+    try:
+        import qrcode
+    except ImportError:
+        return None
+    q = qrcode.QRCode(border=0, error_correction=qrcode.constants.ERROR_CORRECT_M)
+    q.add_data(text)
+    q.make(fit=True)
+    return q.get_matrix()
+
+
+def heimnetz_adresse():
+    """Eigene Adresse im Heimnetz (UDP-connect sendet nichts, er wählt nur die Schnittstelle)."""
+    import socket
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.connect(("192.0.2.1", 9))
+        return s.getsockname()[0]
+    except OSError:
+        return "127.0.0.1"
+    finally:
+        s.close()
 
 
 class GwandDienstGramplet(Gramplet):
@@ -34,10 +62,16 @@ class GwandDienstGramplet(Gramplet):
         self.zustand = Gtk.Label(xalign=0)
         zeile.pack_start(self.knopf, False, False, 0)
         zeile.pack_start(self.zustand, False, False, 0)
+        # QR-Code zum Koppeln: gwAnd per Handykamera scannen statt Adresse und Code abzutippen
+        self.qr = Gtk.DrawingArea()
+        self.qr.set_size_request(0, 0)
+        self.qr.connect("draw", self.qr_zeichnen)
+        self.qr_matrix = None
         self.info = Gtk.Label(label="", xalign=0)
         self.info.set_line_wrap(True)
         self.info.set_selectable(True)
         box.pack_start(zeile, False, False, 0)
+        box.pack_start(self.qr, False, False, 0)
         box.pack_start(self.info, False, False, 0)
         box.pack_start(Gtk.Label(label="Vorschläge vom Handy (werden erst nach „Übernehmen“ gespeichert):",
                                  xalign=0), False, False, 0)
@@ -55,12 +89,65 @@ class GwandDienstGramplet(Gramplet):
         self.zeige_zustand(False)
 
     # ── Ein/Aus ─────────────────────────────────────────────────────────
+    # ── Kopplung ────────────────────────────────────────────────────────
+    def kopplung_zeigen(self):
+        """QR-Code und Text mit Adresse und aktuellem Code. Der Code gilt für EINE Anmeldung (danach neuer_code)."""
+        adresse = f"http://{heimnetz_adresse() if IM_LAN else '127.0.0.1'}:{PORT}"
+        link = "https://gwand.bgg-home.de/connect#" + urllib.parse.urlencode(
+            {"url": adresse, "code": self.code, "tree": self.dbstate.db.get_dbname()}, quote_via=urllib.parse.quote)
+        self.qr_matrix = qr_matrix(link)
+        if self.qr_matrix:
+            groesse = (len(self.qr_matrix) + 8) * 4
+            self.qr.set_size_request(groesse, groesse)
+            hinweis = "Mit der Handykamera scannen, gwAnd fragt dann nach."
+        else:
+            self.qr.set_size_request(0, 0)
+            hinweis = "QR-Code fehlt: Python-Paket „qrcode“ ist nicht installiert."
+        self.qr.queue_draw()
+        self.info.set_text(f"{hinweis}\nOder von Hand: Adresse {adresse}, Code (als Passwort) {self.code}\n"
+                           "Der Code gilt für eine Anmeldung, danach erscheint ein neuer.")
+
+    def neuer_code(self):
+        if self.server is None:
+            return False
+        self.code = secrets.token_urlsafe(12)
+        self.dienst.passwort = self.code
+        self.code_fuer_test()
+        self.kopplung_zeigen()
+        return False
+
+    def code_fuer_test(self):
+        """Nur für automatische Tests (GWAND_CODEDATEI=Pfad): aktuellen Code in eine Datei, nur für den Besitzer lesbar."""
+        pfad = os.environ.get("GWAND_CODEDATEI")
+        if pfad:
+            with open(os.open(pfad, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
+                f.write(self.code)
+
+    def qr_zeichnen(self, _bereich, cr):
+        m = self.qr_matrix
+        if not m:
+            return False
+        modul, rand = 4, 4
+        cr.set_source_rgb(1, 1, 1)
+        cr.rectangle(0, 0, (len(m) + 2 * rand) * modul, (len(m) + 2 * rand) * modul)
+        cr.fill()
+        cr.set_source_rgb(0, 0, 0)
+        for y, zeile in enumerate(m):
+            for x, an in enumerate(zeile):
+                if an:
+                    cr.rectangle((x + rand) * modul, (y + rand) * modul, modul, modul)
+        cr.fill()
+        return False
+
     def zeige_zustand(self, an):
         if an:
             self.zustand.set_markup("<b>Für gwAnd freigegeben</b>")
         else:
             self.zustand.set_text("Für gwAnd freigeben (aus)")
             self.info.set_text("gwAnd kann nicht zugreifen.")
+            self.qr_matrix = None
+            self.qr.set_size_request(0, 0)
+            self.qr.queue_draw()
 
     def umschalten(self, knopf, _pspec=None):
         if knopf.get_active():
@@ -75,10 +162,7 @@ class GwandDienstGramplet(Gramplet):
             self.info.set_text("Kein Stammbaum geöffnet.")
             return
         self.code = secrets.token_urlsafe(12)
-        # Prototyp: Code für den Test auch in eine Datei (nur für den Besitzer lesbar)
-        pfad = os.path.join(os.path.dirname(os.path.abspath(__file__)), "code.txt")
-        with open(os.open(pfad, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
-            f.write(self.code)
+        self.code_fuer_test()
         self.vorschlaege = Vorschlaege(os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                                     f"vorschlaege-{db.get_dbid()}.json"))
         self.vorschlaege.beobachter.append(self.liste_neu)
@@ -105,10 +189,11 @@ class GwandDienstGramplet(Gramplet):
             def log_message(self, *a):
                 pass
 
-        self.server = http.server.ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
+        self.server = http.server.ThreadingHTTPServer(("0.0.0.0" if IM_LAN else "127.0.0.1", PORT), Handler)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         self.zeige_zustand(True)
-        self.info.set_text(f"An: http://127.0.0.1:{PORT}\nCode für gwAnd (als Passwort): {self.code}")
+        self.dienst.nach_anmeldung = lambda: GLib.idle_add(self.neuer_code)
+        self.kopplung_zeigen()
 
     # ── Vorschlagsliste ─────────────────────────────────────────────────
     def liste_neu(self):

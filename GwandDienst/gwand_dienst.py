@@ -293,6 +293,8 @@ EREIGNIS_TYPEN = [EventType(i).xml_str() for i, _, _ in EventType._DATAMAP]
 class Dienst:
     def __init__(self, db, passwort, baumname, vorschlaege=None):
         self.db, self.passwort, self.baumname = db, passwort, baumname
+        # Aufruf nach jeder erfolgreichen Anmeldung: das Gramplet tauscht dann den Code (Einmal-Code fürs Koppeln)
+        self.nach_anmeldung = None
         self.vorschlaege = vorschlaege
         self.tokens = set()
 
@@ -307,6 +309,8 @@ class Dienst:
                 raise Fehler(403, "Forbidden")
             t = secrets.token_urlsafe(32)
             self.tokens.add(t)
+            if self.nach_anmeldung:
+                self.nach_anmeldung()
             return 200, {"access_token": t, "refresh_token": t}, {}
         if p == "/api/oidc/config/":
             return 200, {"enabled": False, "providers": []}, {}
