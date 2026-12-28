@@ -42,8 +42,13 @@ already has open.
 
 ## Installing for testing
 
-Copy the folder `MobileAccess` into the Gramps plugin folder (on Linux `~/.gramps/gramps60/plugins/`; no symlink,
-Gramps does not follow them when searching), restart Gramps and add the "Mobile Access" gramplet to the dashboard.
+Needs Gramps 6.0 and gwAnd 1.5 or newer.
+
+1. Download `MobileAccess-<version>.zip` from [Releases](https://github.com/thobgg/api4gramps-desktop/releases) and
+   unpack it into the Gramps plugin folder, so that it contains the folder `MobileAccess`:
+   - Windows: `%APPDATA%\gramps\gramps60\plugins`
+   - Linux: `~/.gramps/gramps60/plugins` (no symlink, Gramps does not follow them when searching)
+2. Restart Gramps, open a family tree and add the "Mobile Access" gramplet to the dashboard.
 
 ## Translations
 

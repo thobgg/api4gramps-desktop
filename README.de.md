@@ -44,9 +44,13 @@ die Gramps ohnehin offen hat.
 
 ## Einrichten zum Ausprobieren
 
-Den Ordner `MobileAccess` in den Plugin-Ordner von Gramps kopieren (unter Linux `~/.gramps/gramps60/plugins/`,
-kein Symlink, Gramps folgt ihnen beim Suchen nicht), Gramps neu starten und auf der Übersicht das Gramplet
-„Mobile Access“ hinzufügen.
+Benötigt Gramps 6.0 und gwAnd ab 1.5.
+
+1. `MobileAccess-<Version>.zip` unter [Releases](https://github.com/thobgg/api4gramps-desktop/releases) laden und in
+   den Plugin-Ordner von Gramps entpacken, sodass dort der Ordner `MobileAccess` liegt:
+   - Windows: `%APPDATA%\gramps\gramps60\plugins`
+   - Linux: `~/.gramps/gramps60/plugins` (kein Symlink, Gramps folgt ihnen beim Suchen nicht)
+2. Gramps neu starten, einen Stammbaum öffnen und auf der Übersicht das Gramplet „Mobile Access“ hinzufügen.
 
 ## Lizenz
 
