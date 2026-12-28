@@ -64,7 +64,8 @@ die Gramps ohnehin offen hat.
 
 ## Grenzen
 
-- Fotos, Suche, Orts- und Quellenseiten fehlen noch.
+- Baum und Fächer, Fotos, Namenssuche, Orts- und Quellenseiten fehlen noch. gwAnd zeigt die Personenliste, Profile
+  mit Lebenslauf und Familie sowie die Jahrestage.
 - Das Gramplet gibt es auf Englisch und Deutsch.
 
 ## Einrichten zum Ausprobieren

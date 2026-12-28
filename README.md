@@ -58,7 +58,8 @@ already has open.
 
 ## Limits
 
-- Photos, search, place and source pages are still missing.
+- The tree and fan chart, photos, name search, place and source pages are still missing. gwAnd shows the people
+  list, profiles with life events and family, and anniversaries.
 - The gramplet is available in English and German.
 
 ## Installing for testing
