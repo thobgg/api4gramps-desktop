@@ -55,3 +55,7 @@ Texts are English in the code. Translations live in `MobileAccess/po/<language>-
 ## License
 
 GPL-2.0-or-later, see [LICENSE](LICENSE). The extension contains no code from gramps-web-api.
+
+For the QR code it includes python-qrcode 8.2 (BSD-3-Clause, see
+[MobileAccess/mitgeliefert/qrcode/LICENSE](MobileAccess/mitgeliefert/qrcode/LICENSE)), because Gramps for Windows does
+not bring it. An installed qrcode package takes precedence.

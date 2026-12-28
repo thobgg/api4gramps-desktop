@@ -51,3 +51,7 @@ kein Symlink, Gramps folgt ihnen beim Suchen nicht), Gramps neu starten und auf 
 ## Lizenz
 
 GPL-2.0-or-later, siehe [LICENSE](LICENSE). Die Erweiterung enthält keinen Code aus gramps-web-api.
+
+Für den QR-Code liegt python-qrcode 8.2 bei (BSD-3-Clause, siehe
+[MobileAccess/mitgeliefert/qrcode/LICENSE](MobileAccess/mitgeliefert/qrcode/LICENSE)), weil Gramps für Windows es nicht
+mitbringt. Ein installiertes Paket qrcode hat Vorrang.

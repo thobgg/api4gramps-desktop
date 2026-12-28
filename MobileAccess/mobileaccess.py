@@ -28,11 +28,19 @@ CONFIG.load()
 
 
 def qr_matrix(text):
-    """QR-Code als Liste von Zeilen (True = schwarz), ohne Rand; None, wenn das Paket qrcode fehlt."""
+    """
+    QR-Code als Liste von Zeilen (True = schwarz), ohne Rand. Ein installiertes Paket qrcode hat Vorrang; sonst die
+    mitgelieferte Fassung (python-qrcode 8.2, BSD-3-Clause, mitgeliefert/qrcode/LICENSE), etwa unter Windows, wo
+    Gramps es nicht mitbringt. None nur, wenn beides fehlt.
+    """
     try:
         import qrcode
     except ImportError:
-        return None
+        sys.path.append(os.path.join(os.path.dirname(os.path.realpath(__file__)), "mitgeliefert"))
+        try:
+            import qrcode
+        except ImportError:
+            return None
     q = qrcode.QRCode(border=0, error_correction=qrcode.constants.ERROR_CORRECT_M)
     q.add_data(text)
     q.make(fit=True)
