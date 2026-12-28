@@ -117,6 +117,9 @@ class LesenTest(unittest.TestCase):
             s, a, _ = self.anfrage(f"/api/people/{mann.handle}/timeline", locale=sprache)
             self.assertEqual(s, 200)
             self.assertIn(f"{geburt} ({frau})", [e["label"] for e in a], sprache)
+        s, a, _ = self.anfrage(f"/api/people/{mann.handle}/timeline", locale="en")
+        alter = " ".join(e["age"] for e in a)
+        self.assertNotRegex(alter, r"Jahre|Monate|Tage", alter)
 
     def test_unbekannte_regel(self):
         self.assertEqual(self.anfrage("/api/people/", rules=self.regel("GibtEsNicht"))[0], 400)

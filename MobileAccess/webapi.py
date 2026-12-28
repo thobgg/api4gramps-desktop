@@ -219,7 +219,7 @@ def lebenslauf(db, person, sprache=None):
         d = ev.get_date_object()
         ort = db.get_place_from_handle(ev.get_place_handle()) if ev.get_place_handle() else None
         return {
-            "age": (d - bezug).format(precision=3) if bezug and not bezug.is_empty() and not d.is_empty() else "",
+            "age": (d - bezug).format(precision=3, dlocale=loc) if bezug and not bezug.is_empty() and not d.is_empty() else "",
             "date": datum_text(d),
             "description": ev.get_description(),
             "gramps_id": ev.gramps_id,
