@@ -108,11 +108,35 @@ class MobileAccessGramplet(Gramplet):
         box.pack_start(self.meldung, False, False, 0)
         self.vorschlaege = None
         self.box = box
+        self._breite = 0
+        box.connect("size-allocate", self.breite_geaendert)
         self.gui.get_container_widget().remove(self.gui.textview)
         self.gui.get_container_widget().add(box)
         box.show_all()
         self.zeige_zustand(False)
         self.baum_pruefen()
+
+    # ── Platz ───────────────────────────────────────────────────────────
+    def breite_geaendert(self, _widget, rect):
+        if rect.width != self._breite:
+            self._breite = rect.width
+            GLib.idle_add(self.platz_anpassen)
+
+    def platz_anpassen(self):
+        """
+        Die Übersicht merkt sich die Höhe jedes Gramplets (Vorgabe 200) und nimmt beim Start den gespeicherten Wert.
+        Damit nichts abgeschnitten wird, misst das Gramplet seinen Inhalt und wird bei Bedarf größer, nie kleiner.
+        """
+        try:
+            breite = self.box.get_allocated_width()
+            if breite < 50 or getattr(self.gui, "gstate", "") == "detached" or not hasattr(self.gui, "set_height"):
+                return False
+            noetig = self.box.get_preferred_height_for_width(breite)[1] + 16
+            if self.gui.get_height() < noetig:
+                self.gui.set_height(noetig)
+        except Exception:  # Größe ist Komfort; nie das Gramplet daran scheitern lassen
+            pass
+        return False
 
     def baum_pruefen(self):
         """Ohne geöffneten Stammbaum gibt es nichts freizugeben: Schalter ausgegraut, Hinweis statt stillem Zurückspringen."""
@@ -148,6 +172,7 @@ class MobileAccessGramplet(Gramplet):
         hand = _("Or by hand: address {address}, code (as password) {code}").format(address=adresse, code=self.code)
         einmal = _("The code is valid for one login, then a new one appears.")
         self.info.set_text(f"{hinweis}\n{hand}\n{einmal}\n{netz}")
+        GLib.idle_add(self.platz_anpassen)
 
     def neuer_code(self):
         if self.server is None:
@@ -265,6 +290,7 @@ class MobileAccessGramplet(Gramplet):
             zeile.pack_start(nein, False, False, 0)
             self.listbox.add(zeile)
         self.listbox.show_all()
+        GLib.idle_add(self.platz_anpassen)
 
     def uebernehmen(self, _knopf, vid):
         try:
