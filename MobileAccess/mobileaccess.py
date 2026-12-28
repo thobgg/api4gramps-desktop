@@ -242,6 +242,7 @@ class MobileAccessGramplet(Gramplet):
         self.vorschlaege = Vorschlaege(db.get_dbid(), alt_datei=os.path.join(
             os.path.dirname(os.path.abspath(__file__)), f"vorschlaege-{db.get_dbid()}.json"))
         self.vorschlaege.beobachter.append(self.liste_neu)
+        self.vorschlaege.editor_offen = self.editor_offen
         self.liste_neu()
         self.dienst = Dienst(db, self.code, db.get_dbname(), self.vorschlaege)
         gramplet = self
@@ -334,6 +335,13 @@ class MobileAccessGramplet(Gramplet):
         self.listbox.show_all()
         self.verlaufbox.show_all()
         GLib.idle_add(self.platz_anpassen)
+
+    def editor_offen(self, handle):
+        """Gramps führt offene Bearbeitungsfenster unter dem Handle des Datensatzes (EditPrimary.build_window_key)."""
+        try:
+            return self.uistate.gwm.get_item_from_id(handle) is not None
+        except Exception:  # ohne Fensterverwaltung (Tests) gilt: keins offen
+            return False
 
     def _ausfuehren(self, tun, erfolg):
         try:

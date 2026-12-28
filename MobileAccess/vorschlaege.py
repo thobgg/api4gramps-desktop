@@ -129,6 +129,10 @@ class Vorschlaege:
             with open(self.datei, encoding="utf-8") as f:
                 self.alle = json.load(f)
         self.beobachter = []
+        # Handle -> True, wenn in Gramps gerade ein Bearbeitungsfenster für diesen Datensatz offen ist (setzt das
+        # Gramplet). Gramps-Editoren prüfen beim Speichern nicht auf fremde Änderungen und würden einen übernommenen
+        # Vorschlag mit ihrer Kopie überschreiben; daher wird dann weder übernommen noch zurückgeholt.
+        self.editor_offen = None
         if alt_datei and os.path.exists(alt_datei):
             self._alte_uebernehmen(alt_datei)
 
@@ -296,9 +300,20 @@ class Vorschlaege:
         return f"{v['titel']}: " + "; ".join(cls.zeilen(v))
 
     # ── Prüfen und Übernehmen in Gramps Desktop ───────────────────────────
+    def _editor_grund(self, objekte):
+        if self.editor_offen:
+            for o in objekte:
+                if self.editor_offen(o["handle"]):
+                    return _("{name} is open in an edit window in Gramps. Close it first, otherwise saving it would "
+                             "overwrite the change.").format(name=o.get("name") or o["handle"])
+        return None
+
     def pruefen(self, db, v):
         """None, wenn der Vorschlag übernommen werden kann, sonst der Grund (Konflikt)."""
         neu = {o["handle"] for o in v["objekte"] if o["neu"]}
+        grund = self._editor_grund(v["objekte"])
+        if grund:
+            return grund
         for o in v["objekte"]:
             obj = _holen(db, o["klasse"], o["handle"])
             if o["neu"]:
@@ -390,6 +405,9 @@ class Vorschlaege:
         eintrag = next((e for e in reversed(self.protokoll_eintraege(vid)) if e["aktion"] == "uebernommen"), None)
         if eintrag is None:
             raise Abgelehnt(_("No log entry for this proposal"))
+        grund = self._editor_grund([dict(o, name=v["titel"] if o["klasse"] == "Person" else "") for o in eintrag["objekte"]])
+        if grund:
+            raise Abgelehnt(grund)
         for o in eintrag["objekte"]:
             obj = _holen(db, o["klasse"], o["handle"])
             if obj is None or not gleich(_ohne_change(object_to_dict(obj)), _ohne_change(o["nachher"])):

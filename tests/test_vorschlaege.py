@@ -261,6 +261,22 @@ class Tests(Grundlage):
         self.v.uebernehmen(self.db, v["id"])
         self.assertIsNotNone(self.v.pruefen(self.db, kopie))
 
+    def test_offenes_bearbeitungsfenster_verhindert_uebernehmen(self):
+        self.ereignis_vorschlagen("e1")
+        vid = self.v.liste[0]["id"]
+        self.v.editor_offen = lambda h: h == self.person.handle
+        vorher = object_to_dict(self.frisch())
+        with self.assertRaises(Abgelehnt):
+            self.v.uebernehmen(self.db, vid)
+        self.assertEqual(object_to_dict(self.frisch()), vorher)
+        self.assertFalse(self.db.has_event_handle("e1"))
+        self.v.editor_offen = None
+        self.v.uebernehmen(self.db, vid)
+        self.v.editor_offen = lambda h: h == self.person.handle
+        with self.assertRaises(Abgelehnt):
+            self.v.zurueckholen(self.db, vid)
+        self.assertTrue(self.db.has_event_handle("e1"))
+
     def test_alte_ablage_wird_uebernommen(self):
         alt = os.path.join(self.tmp, "vorschlaege-alt.json")
         with open(alt, "w") as f:

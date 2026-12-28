@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Mobile Access\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 15:50+0100\n"
+"POT-Creation-Date: 2026-12-28 15:58+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -63,66 +63,66 @@ msgstr "Für gwAnd freigeben (aus)"
 msgid "gwAnd has no access."
 msgstr "gwAnd kann nicht zugreifen."
 
-#: mobileaccess.py:237 mobileaccess.py:389
+#: mobileaccess.py:237 mobileaccess.py:397
 msgid "No family tree open."
 msgstr "Kein Stammbaum geöffnet."
 
-#: mobileaccess.py:276
+#: mobileaccess.py:277
 #, python-brace-format
 msgid "Port {port} cannot be opened ({error}). Choose another port."
 msgstr "Port {port} lässt sich nicht öffnen ({error}). Anderen Port wählen."
 
-#: mobileaccess.py:307
+#: mobileaccess.py:308
 msgid "Accept"
 msgstr "Übernehmen"
 
-#: mobileaccess.py:310
+#: mobileaccess.py:311
 msgid "Discard"
 msgstr "Verwerfen"
 
-#: mobileaccess.py:318
+#: mobileaccess.py:319
 msgid "accepted"
 msgstr "übernommen"
 
-#: mobileaccess.py:318
+#: mobileaccess.py:319
 msgid "discarded"
 msgstr "verworfen"
 
-#: mobileaccess.py:318
+#: mobileaccess.py:319
 msgid "reverted"
 msgstr "zurückgeholt"
 
-#: mobileaccess.py:326 vorschlaege.py:397
+#: mobileaccess.py:327 vorschlaege.py:415
 msgid "Revert"
 msgstr "Zurückholen"
 
-#: mobileaccess.py:330
+#: mobileaccess.py:331
 msgid "Restore"
 msgstr "Wiederherstellen"
 
-#: mobileaccess.py:343
+#: mobileaccess.py:351
 #, python-brace-format
 msgid "Not done: {reason}"
 msgstr "Nicht ausgeführt: {reason}"
 
-#: mobileaccess.py:348
+#: mobileaccess.py:356
 #, python-brace-format
 msgid "Accepted{ids}. To revert: Edit › Undo or History › Revert."
 msgstr "Übernommen{ids}. Rückgängig: Bearbeiten › Rückgängig oder Verlauf › Zurückholen."
 
-#: mobileaccess.py:353
+#: mobileaccess.py:361
 msgid "Proposal discarded. It stays in the history and can be restored."
 msgstr "Vorschlag verworfen. Er bleibt im Verlauf und lässt sich wiederherstellen."
 
-#: mobileaccess.py:356
+#: mobileaccess.py:364
 msgid "Proposal restored."
 msgstr "Vorschlag wiederhergestellt."
 
-#: mobileaccess.py:360
+#: mobileaccess.py:368
 msgid "Reverted. The previous state is back in the family tree."
 msgstr "Zurückgeholt. Der vorige Stand ist wieder im Stammbaum."
 
-#: mobileaccess.py:403
+#: mobileaccess.py:411
 msgid "Gramps does not respond"
 msgstr "Gramps antwortet nicht"
 
@@ -139,81 +139,86 @@ msgstr "Mit Gramps Desktop kann gwAnd das noch nicht vorschlagen"
 msgid "Not implemented yet: {request}"
 msgstr "Noch nicht umgesetzt: {request}"
 
-#: vorschlaege.py:187
+#: vorschlaege.py:191
 #, python-brace-format
 msgid "With Gramps Desktop, gwAnd can only propose events so far, not {kind}"
 msgstr "Mit Gramps Desktop kann gwAnd bisher nur Ereignisse vorschlagen, nicht {kind}"
 
-#: vorschlaege.py:198
+#: vorschlaege.py:202
 msgid "Object not found"
 msgstr "Datensatz nicht gefunden"
 
-#: vorschlaege.py:200
+#: vorschlaege.py:204
 msgid "This record was changed in Gramps in the meantime. Please reload and try again."
 msgstr "Dieser Datensatz wurde inzwischen in Gramps geändert. Bitte neu laden und noch einmal versuchen."
 
-#: vorschlaege.py:203 vorschlaege.py:315
+#: vorschlaege.py:207 vorschlaege.py:330
 msgid "This record cannot be changed from gwAnd safely"
 msgstr "Dieser Datensatz lässt sich von gwAnd aus nicht sicher ändern"
 
-#: vorschlaege.py:217
+#: vorschlaege.py:221
 msgid "With Gramps Desktop only adding works: this change is not supported"
 msgstr "Mit Gramps Desktop geht nur Hinzufügen: Diese Änderung wird nicht unterstützt"
 
-#: vorschlaege.py:221
+#: vorschlaege.py:225
 msgid "A proposal for this record is still waiting in Gramps. Accept or discard it first."
 msgstr "Zu diesem Datensatz wartet in Gramps noch ein Vorschlag. Erst übernehmen oder verwerfen."
 
-#: vorschlaege.py:230 vorschlaege.py:323
+#: vorschlaege.py:234 vorschlaege.py:338
 msgid "The event to be linked is missing"
 msgstr "Das zu verknüpfende Ereignis fehlt"
 
-#: vorschlaege.py:267
+#: vorschlaege.py:271
 msgid "without date"
 msgstr "ohne Datum"
 
-#: vorschlaege.py:283
+#: vorschlaege.py:287
 #, python-brace-format
 msgid "New event: {event}"
 msgstr "Neues Ereignis: {event}"
 
-#: vorschlaege.py:285
+#: vorschlaege.py:289
 msgid "Link existing event"
 msgstr "Vorhandenes Ereignis verknüpfen"
 
-#: vorschlaege.py:287
+#: vorschlaege.py:291
 #, python-brace-format
 msgid "{field}: {count} added"
 msgstr "{field}: {count} hinzugefügt"
 
-#: vorschlaege.py:289
+#: vorschlaege.py:293
 #, python-brace-format
 msgid "{field}: {old} → {new}"
 msgstr "{field}: {old} → {new}"
 
-#: vorschlaege.py:306
+#: vorschlaege.py:307
+#, python-brace-format
+msgid "{name} is open in an edit window in Gramps. Close it first, otherwise saving it would overwrite the change."
+msgstr "{name} ist in Gramps in einem Bearbeitungsfenster geöffnet. Erst schließen, sonst würde dessen Speichern die Änderung überschreiben."
+
+#: vorschlaege.py:321
 msgid "The record already exists in the tree (already accepted?)"
 msgstr "Der Datensatz ist schon im Stammbaum (bereits übernommen?)"
 
-#: vorschlaege.py:309
+#: vorschlaege.py:324
 msgid "The place of the proposal is missing in the tree"
 msgstr "Der Ort des Vorschlags fehlt im Baum"
 
-#: vorschlaege.py:312
+#: vorschlaege.py:327
 #, python-brace-format
 msgid "{name} no longer exists in the tree"
 msgstr "{name} gibt es im Stammbaum nicht mehr"
 
-#: vorschlaege.py:318
+#: vorschlaege.py:333
 #, python-brace-format
 msgid "Changed in Gramps in the meantime ({field}); not accepted to avoid overwriting it"
 msgstr "Inzwischen in Gramps geändert ({field}); nicht übernommen, damit nichts überschrieben wird"
 
-#: vorschlaege.py:392
+#: vorschlaege.py:407
 msgid "No log entry for this proposal"
 msgstr "Zu diesem Vorschlag gibt es keinen Protokolleintrag"
 
-#: vorschlaege.py:396
+#: vorschlaege.py:414
 msgid "Changed in Gramps since it was accepted; not reverted to avoid losing that change"
 msgstr "Seit dem Übernehmen in Gramps geändert; nicht zurückgeholt, damit diese Änderung nicht verloren geht"
 
