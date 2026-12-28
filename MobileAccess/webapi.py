@@ -188,12 +188,30 @@ def _koord(ort):
     return (float(lat), float(lon)) if lat and lon else (None, None)
 
 
-def _verwandtschaft(db, von, zu):
+_SPRACHEN = {}
+
+
+def _sprache(code):
+    """GrampsLocale for the locale parameter of gwAnd (e.g. "en"), like Gramps Web; without it the language of Gramps."""
+    from gramps.gen.const import GRAMPS_LOCALE
+    if not code or not re.fullmatch(r"[a-z]{2,3}([_-][A-Za-z]{2})?", code):
+        return GRAMPS_LOCALE
+    if code not in _SPRACHEN:
+        from gramps.gen.utils.grampslocale import GrampsLocale
+        _SPRACHEN[code] = GrampsLocale(lang=code.replace("-", "_"))
+    return _SPRACHEN[code]
+
+
+def _verwandtschaft(db, von, zu, loc):
     from gramps.gen.relationship import get_relationship_calculator
-    return get_relationship_calculator().get_one_relationship(db, von, zu) or ""
+    return get_relationship_calculator(reinit=True, clocale=loc).get_one_relationship(db, von, zu, olocale=loc) or ""
 
 
-def lebenslauf(db, person):
+def lebenslauf(db, person, sprache=None):
+    loc = _sprache(sprache)
+
+    def art(ev):
+        return loc.translation.sgettext(ev.get_type().xml_str())
     geburt, _ = _geburt_tod(db, person)
     bezug = geburt.get_date_object() if geburt else None
 
@@ -220,13 +238,13 @@ def lebenslauf(db, person):
         }
 
     selbst = {"relationship": "self"}
-    liste = [eintrag(db.get_event_from_handle(r.ref), r.get_role().xml_str(), str(db.get_event_from_handle(r.ref).get_type()), selbst)
+    liste = [eintrag(db.get_event_from_handle(r.ref), r.get_role().xml_str(), art(db.get_event_from_handle(r.ref)), selbst)
              for r in person.get_event_ref_list()]
     for fh in person.get_family_handle_list():
         fam = db.get_family_from_handle(fh)
         for r in fam.get_event_ref_list():
             ev = db.get_event_from_handle(r.ref)
-            liste.append(eintrag(ev, "Family", str(ev.get_type()), selbst))
+            liste.append(eintrag(ev, "Family", art(ev), selbst))
         partner_h = fam.get_mother_handle() if fam.get_father_handle() == person.handle else fam.get_father_handle()
         for h in [partner_h] + [c.ref for c in fam.get_child_ref_list()]:
             if not h:
@@ -234,11 +252,11 @@ def lebenslauf(db, person):
             p = db.get_person_from_handle(h)
             g, t = _geburt_tod(db, p)
             # Like Gramps Web (timeline.py): relationship in the language of Gramps, e.g. "Birth (Wife)"
-            rolle = _verwandtschaft(db, person, p)
+            rolle = _verwandtschaft(db, person, p, loc)
             wer = dict(person_profil_kurz(db, p), relationship=rolle)
             for ev in (g, t):
                 if ev:
-                    liste.append(eintrag(ev, "Primary", f"{ev.get_type()} ({rolle[:1].upper() + rolle[1:]})", wer))
+                    liste.append(eintrag(ev, "Primary", f"{art(ev)} ({rolle[:1].upper() + rolle[1:]})", wer))
     liste = [e for e in liste if e["date"]] + [e for e in liste if not e["date"]]
     liste.sort(key=lambda e: e["_sort"] or 10**9)
     for e in liste:
@@ -453,7 +471,7 @@ class Dienst:
             if person is None:
                 raise Fehler(404, "Not found")
             if m.group(2):
-                aus = lebenslauf(db, person)
+                aus = lebenslauf(db, person, q.get("locale"))
                 return 200, aus, {"X-Total-Count": str(len(aus))}
             d = roh(person)
             if q.get("profile"):

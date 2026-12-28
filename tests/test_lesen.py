@@ -109,6 +109,15 @@ class LesenTest(unittest.TestCase):
         self.assertEqual(set(a[1][0]), {"handle", "profile"})
         self.assertTrue(a[1][0]["profile"]["marriage"]["date"])
 
+    def test_lebenslauf_in_der_sprache_von_gwand(self):
+        fam = next(f for f in self.db.iter_families() if f.get_father_handle() and f.get_mother_handle()
+                   and self.db.get_person_from_handle(f.get_mother_handle()).get_birth_ref())
+        mann = self.db.get_person_from_handle(fam.get_father_handle())
+        for sprache, geburt, frau in (("en", "Birth", "Wife"), ("de", "Geburt", "Ehefrau")):
+            s, a, _ = self.anfrage(f"/api/people/{mann.handle}/timeline", locale=sprache)
+            self.assertEqual(s, 200)
+            self.assertIn(f"{geburt} ({frau})", [e["label"] for e in a], sprache)
+
     def test_unbekannte_regel(self):
         self.assertEqual(self.anfrage("/api/people/", rules=self.regel("GibtEsNicht"))[0], 400)
 
