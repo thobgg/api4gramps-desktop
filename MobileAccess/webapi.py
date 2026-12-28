@@ -17,6 +17,7 @@ from gramps.gen.lib.json_utils import object_to_dict
 from gramps.gen.lib import EventType, Person
 from gramps.gen.utils.place import conv_lat_lon
 
+from kopplungen import Kopplungen
 from vorschlaege import Abgelehnt, Konflikt
 from uebersetzung import _
 
@@ -291,12 +292,13 @@ EREIGNIS_TYPEN = [EventType(i).xml_str() for i, _, _ in EventType._DATAMAP]
 
 
 class Dienst:
-    def __init__(self, db, passwort, baumname, vorschlaege=None):
+    def __init__(self, db, passwort, baumname, vorschlaege=None, kopplungen=None):
         self.db, self.passwort, self.baumname = db, passwort, baumname
+        # Paired phones (access and refresh tokens); without a folder only in memory
+        self.kopplungen = kopplungen if kopplungen is not None else Kopplungen()
         # Aufruf nach jeder erfolgreichen Anmeldung: das Gramplet tauscht dann den Code (Einmal-Code fürs Koppeln)
         self.nach_anmeldung = None
         self.vorschlaege = vorschlaege
-        self.tokens = set()
 
     def bearbeite(self, methode, pfad, kopf, rumpf):
         """-> (status, json-objekt, zusatzkopf)"""
@@ -307,20 +309,25 @@ class Dienst:
             daten = json.loads(rumpf or b"{}")
             if not secrets.compare_digest(daten.get("password", ""), self.passwort):
                 raise Fehler(403, "Forbidden")
-            t = secrets.token_urlsafe(32)
-            self.tokens.add(t)
+            zugang, refresh = self.kopplungen.koppeln(kopf.get("User-Agent", ""))
             if self.nach_anmeldung:
                 self.nach_anmeldung()
-            return 200, {"access_token": t, "refresh_token": t}, {}
+            return 200, {"access_token": zugang, "refresh_token": refresh}, {}
         if p == "/api/oidc/config/":
             return 200, {"enabled": False, "providers": []}, {}
         if p == "/api/metadata/":
             return 200, self.metadata(), {}
-        if kopf.get("Authorization", "").removeprefix("Bearer ") not in self.tokens:
+        token = kopf.get("Authorization", "").removeprefix("Bearer ")
+        if p == "/api/token/refresh/" and methode == "POST":
+            # Like Gramps Web: the refresh token comes as bearer token. 401 = disconnected or expired; gwAnd then
+            # shows the sign-in again.
+            zugang = self.kopplungen.erneuern(token)
+            if zugang is None:
+                raise Fehler(401, "Token has expired or was disconnected")
+            return 200, {"access_token": zugang}, {}
+        if not self.kopplungen.zugang_gilt(token):
             raise Fehler(401, "Unauthorized")
         db = self.db
-        if p == "/api/token/refresh/":
-            return 200, {"access_token": kopf["Authorization"].removeprefix("Bearer ")}, {}
         if p == "/api/users/-/":
             return 200, {"email": None, "full_name": "", "name": "desktop", "role": 4, "tree": None,
                          "user_id": "gramps-desktop"}, {}

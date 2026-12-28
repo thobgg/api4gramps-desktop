@@ -1,0 +1,125 @@
+"""
+Tests for paired phones (sign-in kept across restarts of Gramps). Needs no family tree.
+
+Run: python3 -m unittest tests/test_kopplungen.py
+"""
+import json
+import os
+import shutil
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "MobileAccess"))
+
+import kopplungen as kmod  # noqa: E402
+from kopplungen import Kopplungen  # noqa: E402
+from webapi import Dienst, Fehler  # noqa: E402
+
+GWAND = "gwAnd/1.5.1 (Android 16)"
+
+
+class Uhr:
+    def __init__(self):
+        self.t = 1_800_000_000.0
+
+    def __call__(self):
+        return self.t
+
+
+class KopplungenTest(unittest.TestCase):
+    def setUp(self):
+        self.ordner = tempfile.mkdtemp()
+        self.uhr = Uhr()
+        self.dienst = self.neuer_dienst()
+
+    def tearDown(self):
+        shutil.rmtree(self.ordner)
+
+    def neuer_dienst(self):
+        """Like a restart of Gramps: new objects, same folder."""
+        return Dienst(None, "code", "Baum", None, Kopplungen(self.ordner, jetzt=self.uhr))
+
+    def anfrage(self, methode, pfad, token=None, rumpf=None, dienst=None):
+        kopf = {"User-Agent": GWAND}
+        if token:
+            kopf["Authorization"] = f"Bearer {token}"
+        try:
+            return (dienst or self.dienst).bearbeite(methode, pfad, kopf, json.dumps(rumpf).encode() if rumpf else b"")[:2]
+        except Fehler as e:
+            return e.status, {}
+
+    def koppeln(self, dienst=None):
+        status, a = self.anfrage("POST", "/api/token/", rumpf={"password": "code"}, dienst=dienst)
+        self.assertEqual(status, 200)
+        return a["access_token"], a["refresh_token"]
+
+    def test_falscher_code(self):
+        self.assertEqual(self.anfrage("POST", "/api/token/", rumpf={"password": "x"})[0], 403)
+
+    def test_zugang_und_erneuern(self):
+        zugang, refresh = self.koppeln()
+        self.assertNotEqual(zugang, refresh)
+        self.assertEqual(self.anfrage("GET", "/api/users/-/", zugang)[0], 200)
+        self.assertEqual(self.anfrage("GET", "/api/users/-/", refresh)[0], 401)  # refresh is no access token
+        status, a = self.anfrage("POST", "/api/token/refresh/", refresh)
+        self.assertEqual(status, 200)
+        self.assertEqual(self.anfrage("GET", "/api/users/-/", a["access_token"])[0], 200)
+
+    def test_zugang_laeuft_nach_15_minuten_ab(self):
+        zugang, refresh = self.koppeln()
+        self.uhr.t += kmod.ZUGANG_SEKUNDEN + 1
+        self.assertEqual(self.anfrage("GET", "/api/users/-/", zugang)[0], 401)
+        self.assertEqual(self.anfrage("POST", "/api/token/refresh/", refresh)[0], 200)
+
+    def test_bleibt_nach_neustart_gekoppelt(self):
+        zugang, refresh = self.koppeln()
+        neu = self.neuer_dienst()
+        self.assertEqual(self.anfrage("GET", "/api/users/-/", zugang, dienst=neu)[0], 401)
+        status, a = self.anfrage("POST", "/api/token/refresh/", refresh, dienst=neu)
+        self.assertEqual(status, 200)
+        self.assertEqual(self.anfrage("GET", "/api/users/-/", a["access_token"], dienst=neu)[0], 200)
+
+    def test_kein_token_im_klartext(self):
+        zugang, refresh = self.koppeln()
+        inhalt = open(os.path.join(self.ordner, "kopplungen.json"), encoding="utf-8").read()
+        self.assertNotIn(refresh, inhalt)
+        self.assertNotIn(zugang, inhalt)
+        self.assertIn(GWAND, inhalt)
+
+    def test_trennen_sperrt_sofort(self):
+        zugang, refresh = self.koppeln()
+        k = self.dienst.kopplungen
+        k.trennen(k.alle[0]["id"])
+        self.assertEqual(self.anfrage("GET", "/api/users/-/", zugang)[0], 401)
+        self.assertEqual(self.anfrage("POST", "/api/token/refresh/", refresh)[0], 401)
+        self.assertEqual(self.anfrage("POST", "/api/token/refresh/", refresh, dienst=self.neuer_dienst())[0], 401)
+
+    def test_trennen_betrifft_nur_ein_handy(self):
+        _, r1 = self.koppeln()
+        _, r2 = self.koppeln()
+        k = self.dienst.kopplungen
+        k.trennen(k.alle[0]["id"])
+        self.assertEqual(self.anfrage("POST", "/api/token/refresh/", r1)[0], 401)
+        self.assertEqual(self.anfrage("POST", "/api/token/refresh/", r2)[0], 200)
+        k.alle_trennen()
+        self.assertEqual(self.anfrage("POST", "/api/token/refresh/", r2)[0], 401)
+
+    def test_verfaellt_nach_90_tagen_ohne_benutzung(self):
+        _, refresh = self.koppeln()
+        self.uhr.t += kmod.UNBENUTZT_SEKUNDEN - 3600
+        self.assertEqual(self.anfrage("POST", "/api/token/refresh/", refresh)[0], 200)  # used: counts again
+        self.uhr.t += kmod.UNBENUTZT_SEKUNDEN - 3600
+        self.assertEqual(self.anfrage("POST", "/api/token/refresh/", refresh)[0], 200)
+        self.uhr.t += kmod.UNBENUTZT_SEKUNDEN + 1
+        self.assertEqual(self.anfrage("POST", "/api/token/refresh/", refresh)[0], 401)
+        self.assertEqual(self.dienst.kopplungen.alle, [])
+
+    def test_unbekanntes_token(self):
+        self.assertEqual(self.anfrage("POST", "/api/token/refresh/", "falsch")[0], 401)
+        self.assertEqual(self.anfrage("POST", "/api/token/refresh/")[0], 401)
+        self.assertEqual(self.anfrage("GET", "/api/users/-/")[0], 401)
+
+
+if __name__ == "__main__":
+    unittest.main()

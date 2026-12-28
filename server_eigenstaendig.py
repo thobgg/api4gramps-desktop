@@ -17,6 +17,7 @@ from gramps.gen.db.utils import open_database
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "MobileAccess"))
 from webapi import Dienst, Fehler  # noqa: E402
 from vorschlaege import Vorschlaege  # noqa: E402
+from kopplungen import Kopplungen  # noqa: E402
 
 baum, passdatei = sys.argv[1], sys.argv[2]
 port = int(sys.argv[3]) if len(sys.argv) > 3 else 5059
@@ -53,7 +54,8 @@ if db is None:
     sys.exit(f"Baum '{baum}' nicht gefunden oder gesperrt (in Gramps Desktop geöffnet?)")
 signal.signal(signal.SIGTERM, lambda *a: sys.exit(0))  # sauber schließen, Sperre entfernen
 vorschlaege = Vorschlaege(db.get_dbid(), ordner=sys.argv[4]) if len(sys.argv) > 4 else None
-dienst = Dienst(db, open(passdatei).read().strip(), baum, vorschlaege)
+kopplungen = Kopplungen(sys.argv[4]) if len(sys.argv) > 4 else None
+dienst = Dienst(db, open(passdatei).read().strip(), baum, vorschlaege, kopplungen)
 print(f"Mobile Access für '{baum}' auf http://127.0.0.1:{port}", file=sys.stderr)
 try:
     while True:

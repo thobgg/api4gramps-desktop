@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 17:01+0100\n"
+"POT-Creation-Date: 2026-12-28 17:32+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,31 +17,61 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: mobileaccess.py:82
+#: mobileaccess.py:85
 msgid "Port"
 msgstr ""
 
-#: mobileaccess.py:101
+#: mobileaccess.py:113
 msgid "Proposals from the phone (saved only after \"Accept\"):"
 msgstr ""
 
-#: mobileaccess.py:107
+#: mobileaccess.py:119
 msgid "History"
 msgstr ""
 
-#: mobileaccess.py:153
+#: mobileaccess.py:165
 msgid "Open a family tree first."
 msgstr ""
 
-#: mobileaccess.py:170
+#: mobileaccess.py:185
+#, python-brace-format
+msgid "Paired phones ({count})"
+msgstr ""
+
+#: mobileaccess.py:187
+msgid "No phone paired."
+msgstr ""
+
+#: mobileaccess.py:192
+#, python-brace-format
+msgid "{device}, paired {paired}, last used {used}"
+msgstr ""
+
+#: mobileaccess.py:193
+msgid "unknown device"
+msgstr ""
+
+#: mobileaccess.py:196
+msgid "Disconnect"
+msgstr ""
+
+#: mobileaccess.py:203
+msgid "Disconnect all"
+msgstr ""
+
+#: mobileaccess.py:221
+msgid "Disconnected. To use gwAnd again, pair the phone again."
+msgstr ""
+
+#: mobileaccess.py:238
 msgid "Scan with the phone camera, gwAnd will ask for confirmation."
 msgstr ""
 
-#: mobileaccess.py:173
+#: mobileaccess.py:241
 msgid "No QR code: the Python package \"qrcode\" is not installed."
 msgstr ""
 
-#: mobileaccess.py:175
+#: mobileaccess.py:243
 #, python-brace-format
 msgid ""
 "The phone must be in the same Wi-Fi network; a firewall must allow TCP port "
@@ -49,103 +79,106 @@ msgid ""
 "only in your own home network."
 msgstr ""
 
-#: mobileaccess.py:178
+#: mobileaccess.py:246
 msgid "Only this computer: a phone can reach it only via USB (adb reverse)."
 msgstr ""
 
-#: mobileaccess.py:179
+#: mobileaccess.py:247
 #, python-brace-format
 msgid "Or by hand: address {address}, code (as password) {code}"
 msgstr ""
 
-#: mobileaccess.py:180
-msgid "The code is valid for one login, then a new one appears."
+#: mobileaccess.py:248
+msgid ""
+"The code is valid for one login, then a new one appears. A paired phone "
+"stays signed in, also after restarting Gramps, until you disconnect it or it "
+"is unused for 90 days."
 msgstr ""
 
-#: mobileaccess.py:219
+#: mobileaccess.py:288
 msgid "Shared with gwAnd"
 msgstr ""
 
-#: mobileaccess.py:221
+#: mobileaccess.py:290
 msgid "Share with gwAnd (off)"
 msgstr ""
 
-#: mobileaccess.py:222
+#: mobileaccess.py:291
 msgid "gwAnd has no access."
 msgstr ""
 
-#: mobileaccess.py:237 mobileaccess.py:416
+#: mobileaccess.py:306 mobileaccess.py:486
 msgid "No family tree open."
 msgstr ""
 
-#: mobileaccess.py:277
+#: mobileaccess.py:347
 #, python-brace-format
 msgid "Port {port} cannot be opened ({error}). Choose another port."
 msgstr ""
 
-#: mobileaccess.py:311
+#: mobileaccess.py:381
 msgid "Accept"
 msgstr ""
 
-#: mobileaccess.py:315
+#: mobileaccess.py:385
 msgid "Discard"
 msgstr ""
 
-#: mobileaccess.py:323
+#: mobileaccess.py:393
 msgid "accepted"
 msgstr ""
 
-#: mobileaccess.py:323
+#: mobileaccess.py:393
 msgid "discarded"
 msgstr ""
 
-#: mobileaccess.py:323
+#: mobileaccess.py:393
 msgid "reverted"
 msgstr ""
 
-#: mobileaccess.py:331 vorschlaege.py:534
+#: mobileaccess.py:401 vorschlaege.py:534
 msgid "Revert"
 msgstr ""
 
-#: mobileaccess.py:335
+#: mobileaccess.py:405
 msgid "Restore"
 msgstr ""
 
-#: mobileaccess.py:370
+#: mobileaccess.py:440
 #, python-brace-format
 msgid "Not done: {reason}"
 msgstr ""
 
-#: mobileaccess.py:375
+#: mobileaccess.py:445
 #, python-brace-format
 msgid "Accepted{ids}. To revert: Edit › Undo or History › Revert."
 msgstr ""
 
-#: mobileaccess.py:380
+#: mobileaccess.py:450
 msgid "Proposal discarded. It stays in the history and can be restored."
 msgstr ""
 
-#: mobileaccess.py:383
+#: mobileaccess.py:453
 msgid "Proposal restored."
 msgstr ""
 
-#: mobileaccess.py:387
+#: mobileaccess.py:457
 msgid "Reverted. The previous state is back in the family tree."
 msgstr ""
 
-#: mobileaccess.py:430
+#: mobileaccess.py:500
 msgid "Gramps does not respond"
 msgstr ""
 
-#: webapi.py:239
+#: webapi.py:240
 msgid "This filter is not supported yet"
 msgstr ""
 
-#: webapi.py:372
+#: webapi.py:379
 msgid "With Gramps Desktop, gwAnd cannot propose this yet"
 msgstr ""
 
-#: webapi.py:373
+#: webapi.py:380
 #, python-brace-format
 msgid "Not implemented yet: {request}"
 msgstr ""

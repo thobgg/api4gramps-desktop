@@ -9,15 +9,18 @@ import os
 import secrets
 import sys
 import threading
+import time
 import urllib.parse
 
 from gi.repository import GLib, Gtk
 
 from gramps.gen.config import config
+from gramps.gen.const import USER_DATA
 from gramps.gen.plug import Gramplet
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))  # webapi.py liegt daneben
 from webapi import Dienst, Fehler  # noqa: E402
+from kopplungen import Kopplungen  # noqa: E402
 from vorschlaege import Abgelehnt, Vorschlaege  # noqa: E402
 from uebersetzung import _  # noqa: E402
 
@@ -98,6 +101,15 @@ class MobileAccessGramplet(Gramplet):
         kopplung.pack_start(self.info, True, True, 0)
         box.pack_start(zeile, False, False, 0)
         box.pack_start(kopplung, False, False, 0)
+        # Paired phones: stay signed in across restarts of Gramps; here they can be disconnected, also while off
+        self.geraete = Gtk.Expander()
+        self.geraetebox = Gtk.ListBox()
+        self.geraetebox.set_selection_mode(Gtk.SelectionMode.NONE)
+        self.geraete.add(self.geraetebox)
+        self.geraete.connect("notify::expanded", lambda *a: GLib.idle_add(self.platz_anpassen))
+        box.pack_start(self.geraete, False, False, 0)
+        self.kopplungen = None
+        self._kopplungen_dbid = None
         box.pack_start(Gtk.Label(label=_("Proposals from the phone (saved only after \"Accept\"):"),
                                  xalign=0), False, False, 0)
         self.listbox = Gtk.ListBox()
@@ -151,6 +163,62 @@ class MobileAccessGramplet(Gramplet):
         self.knopf.set_sensitive(offen)
         if not offen:
             self.info.set_markup("<b>%s</b>" % _("Open a family tree first."))
+        self.kopplungen_laden()
+
+    # ── Paired phones ───────────────────────────────────────────────────
+    def kopplungen_laden(self):
+        """Pairings belong to the family tree: data folder of Gramps, next to the proposals."""
+        db = self.dbstate.db
+        dbid = db.get_dbid() if db is not None and db.is_open() else None
+        if dbid != self._kopplungen_dbid:
+            self._kopplungen_dbid = dbid
+            self.kopplungen = Kopplungen(os.path.join(USER_DATA, "mobileaccess", dbid)) if dbid else None
+            if self.kopplungen:
+                self.kopplungen.beobachter.append(lambda: GLib.idle_add(self.geraete_neu))
+        self.geraete_neu()
+
+    def geraete_neu(self):
+        for kind in self.geraetebox.get_children():
+            self.geraetebox.remove(kind)
+        k = self.kopplungen
+        alle = k.alle if k else []
+        self.geraete.set_label(_("Paired phones ({count})").format(count=len(alle)))
+        if not alle:
+            self.geraetebox.add(Gtk.Label(label=_("No phone paired."), xalign=0))
+        for e in alle:
+            zeile = Gtk.Box(spacing=6)
+            text = Gtk.Label(xalign=0)
+            text.set_line_wrap(True)
+            text.set_text(_("{device}, paired {paired}, last used {used}").format(
+                device=e["geraet"] or _("unknown device"), paired=self._zeit(e["gekoppelt"]),
+                used=self._zeit(e["zuletzt"])))
+            zeile.pack_start(text, True, True, 0)
+            knopf = Gtk.Button(label=_("Disconnect"))
+            knopf.set_valign(Gtk.Align.CENTER)
+            knopf.connect("clicked", self.trennen, e["id"])
+            zeile.pack_end(knopf, False, False, 0)
+            self.geraetebox.add(zeile)
+        if len(alle) > 1:
+            zeile = Gtk.Box()
+            knopf = Gtk.Button(label=_("Disconnect all"))
+            knopf.connect("clicked", self.trennen, None)
+            zeile.pack_end(knopf, False, False, 0)
+            self.geraetebox.add(zeile)
+        self.geraete.set_visible(k is not None)
+        self.geraetebox.show_all()
+        GLib.idle_add(self.platz_anpassen)
+        return False
+
+    @staticmethod
+    def _zeit(t):
+        return time.strftime("%Y-%m-%d %H:%M", time.localtime(t))
+
+    def trennen(self, _knopf, kid):
+        if kid is None:
+            self.kopplungen.alle_trennen()
+        else:
+            self.kopplungen.trennen(kid)
+        self.meldung.set_text(_("Disconnected. To use gwAnd again, pair the phone again."))
 
     # ── Einstellungen ───────────────────────────────────────────────────
     def einstellung_geaendert(self, *_):
@@ -177,7 +245,8 @@ class MobileAccessGramplet(Gramplet):
                     port=self.lauscht)
                 if self.im_lan else _("Only this computer: a phone can reach it only via USB (adb reverse)."))
         hand = _("Or by hand: address {address}, code (as password) {code}").format(address=adresse, code=self.code)
-        einmal = _("The code is valid for one login, then a new one appears.")
+        einmal = _("The code is valid for one login, then a new one appears. A paired phone stays signed in, also "
+                   "after restarting Gramps, until you disconnect it or it is unused for 90 days.")
         self.info.set_text(f"{hinweis}\n{hand}\n{einmal}\n{netz}")
         GLib.idle_add(self.platz_anpassen)
 
@@ -244,7 +313,8 @@ class MobileAccessGramplet(Gramplet):
         self.vorschlaege.beobachter.append(self.liste_neu)
         self.vorschlaege.editor_offen = self.editor_offen
         self.liste_neu()
-        self.dienst = Dienst(db, self.code, db.get_dbname(), self.vorschlaege)
+        self.kopplungen_laden()
+        self.dienst = Dienst(db, self.code, db.get_dbname(), self.vorschlaege, self.kopplungen)
         gramplet = self
 
         class Handler(http.server.BaseHTTPRequestHandler):

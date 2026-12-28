@@ -45,7 +45,8 @@ class Grundlage(unittest.TestCase):
         self.ablage = os.path.join(self.tmp, "ablage")
         self.v = Vorschlaege(self.db.get_dbid(), ordner=self.ablage)
         self.dienst = Dienst(self.db, "pw", BAUM, self.v)
-        self.dienst.tokens.add("t")
+        _, a, _ = self.dienst.bearbeite("POST", "/api/token/", {}, json.dumps({"password": "pw"}).encode())
+        self.token = a["access_token"]
         self.person = next(p for p in self.db.iter_people() if len(p.get_event_ref_list()) >= 2)
         self.erlaubt = copy.deepcopy(vmod.ERLAUBT)
 
@@ -59,7 +60,7 @@ class Grundlage(unittest.TestCase):
     def anfrage(self, methode, pfad, rumpf=None):
         from webapi import Fehler
         try:
-            return self.dienst.bearbeite(methode, pfad, {"Authorization": "Bearer t"},
+            return self.dienst.bearbeite(methode, pfad, {"Authorization": f"Bearer {self.token}"},
                                          json.dumps(rumpf).encode() if rumpf is not None else b"")
         except Fehler as e:
             return e.status, {"message": e.text}, {}
