@@ -6,7 +6,7 @@ register(
                   "(preview). Changes from the phone arrive as proposals and are saved only after confirmation."),
     version="0.1.0",
     gramps_target_version="6.0",
-    status=UNSTABLE,
+    status=EXPERIMENTAL,
     fname="mobileaccess.py",
     height=200,
     gramplet="MobileAccessGramplet",
