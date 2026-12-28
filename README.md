@@ -9,8 +9,9 @@ Gramps Web server.
 
 Not an official project of Gramps or Gramps Web.
 
-**Status: preview.** Version 0.2.0 tested on Linux with Gramps 6.0.6 and gwAnd 1.5.1; version 0.1.0 also on Windows
-with Gramps 6.0.8. Connecting by QR code needs gwAnd 1.5 or later.
+**Status: preview.** Version 0.3.0 tested on Linux with Gramps 6.0.6 and gwAnd 1.5.2; version 0.1.0 also on Windows
+with Gramps 6.0.8. Connecting by QR code needs gwAnd 1.5 or later. gwAnd 1.5.2 or later is recommended: older
+versions show an error instead of the sign-in when a phone is disconnected.
 
 ## How it works
 
@@ -18,6 +19,8 @@ with Gramps 6.0.8. Connecting by QR code needs gwAnd 1.5 or later.
 - Gramps shows a QR code. Scan it with the phone camera or with the "Scan QR code from Gramps Desktop" button in gwAnd and confirm the
   question. By hand, use the address shown, the user name `gwand` and the code as password. The code is valid for
   one login, then Gramps shows a new one.
+- A paired phone stays signed in, also after restarting Gramps. The gramplet lists it under "Paired phones";
+  "Disconnect" ends its sign-in at once. A phone unused for 90 days is disconnected automatically.
 - gwAnd reads people, life events, families and anniversaries from the open family tree.
 - Writing works only as a proposal: a change from gwAnd appears in a list in the gramplet, with the old and the new
   value. Only "Accept" writes it to the family tree, in one step that Edit › Undo reverts.
@@ -47,12 +50,14 @@ already has open.
 
 - When switched on, the service is reachable in the home network. Nobody gets in without the code shown in the
   gramplet, and each code works for one login only.
+- No sign-in token is stored in plain text. The gramplet keeps only a fingerprint (SHA-256) of each phone's renewal
+  token, in the same folder as the proposals. The access token is valid for 15 minutes and kept in memory only, as in
+  Gramps Web.
 - The connection is not encrypted (HTTP). Use it only in your own trusted network, not on public Wi-Fi.
 - A firewall on the computer must allow the chosen TCP port (default 5059) from the home network.
 
 ## Limits
 
-- After restarting Gramps, gwAnd has to connect again.
 - Photos, search, place and source pages are still missing.
 - The gramplet is available in English and German.
 
@@ -72,6 +77,12 @@ The proposal logic is tested against a real Gramps family tree (a copy is used p
 
 ```
 GRAMPSHOME=<folder with a test tree> MA_BAUM=<tree name> python3 -m unittest tests/test_vorschlaege.py
+```
+
+Paired phones (sign-in, renewal, disconnect, expiry) need no family tree:
+
+```
+python3 -m unittest tests/test_kopplungen.py
 ```
 
 ## Translations

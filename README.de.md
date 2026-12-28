@@ -9,8 +9,9 @@ Gramps-Web-Server.
 
 Kein offizielles Projekt von Gramps oder Gramps Web.
 
-**Stand: Vorschau.** Version 0.2.0 getestet unter Linux mit Gramps 6.0.6 und gwAnd 1.5.1, Version 0.1.0 auch unter
-Windows mit Gramps 6.0.8. Verbinden per QR-Code braucht gwAnd ab Version 1.5.
+**Stand: Vorschau.** Version 0.3.0 getestet unter Linux mit Gramps 6.0.6 und gwAnd 1.5.2, Version 0.1.0 auch unter
+Windows mit Gramps 6.0.8. Verbinden per QR-Code braucht gwAnd ab Version 1.5. Empfohlen ist gwAnd ab 1.5.2: Ältere
+Fassungen zeigen nach dem Trennen eines Handys einen Fehler statt der Anmeldung.
 
 ## So funktioniert es
 
@@ -18,6 +19,9 @@ Windows mit Gramps 6.0.8. Verbinden per QR-Code braucht gwAnd ab Version 1.5.
 - Gramps zeigt einen QR-Code. Mit der Handykamera oder dem Knopf „QR-Code von Gramps Desktop scannen“ in gwAnd scannen und die
   Rückfrage bestätigen. Von Hand geht es mit der angezeigten Adresse, dem Benutzernamen `gwand` und dem Code als
   Passwort. Der Code gilt für eine Anmeldung, danach zeigt Gramps einen neuen.
+- Ein gekoppeltes Handy bleibt angemeldet, auch nach einem Neustart von Gramps. Das Gramplet führt es unter
+  „Gekoppelte Handys“; „Trennen“ beendet seine Anmeldung sofort. Ein Handy, das 90 Tage nicht benutzt wurde, wird
+  von selbst getrennt.
 - gwAnd liest Personen, Lebenslauf, Familie und Jahrestage aus dem geöffneten Stammbaum.
 - Schreiben geht nur als Vorschlag: Eine Änderung aus gwAnd erscheint im Gramplet in einer Liste, mit altem und
   neuem Wert. Erst „Übernehmen“ schreibt sie in den Stammbaum, in einem Schritt, den Bearbeiten › Rückgängig
@@ -51,13 +55,15 @@ die Gramps ohnehin offen hat.
 
 - Eingeschaltet ist der Dienst im Heimnetz erreichbar. Ohne den Code aus dem Gramplet kommt niemand hinein, und
   jeder Code gilt nur für eine Anmeldung.
+- Kein Anmelde-Token liegt im Klartext auf der Platte. Das Gramplet speichert von jedem Handy nur einen Fingerabdruck
+  (SHA-256) des Erneuerungs-Tokens, im selben Ordner wie die Vorschläge. Das Zugangs-Token gilt 15 Minuten und liegt
+  nur im Speicher, wie bei Gramps Web.
 - Die Verbindung ist unverschlüsselt (HTTP). Nur im eigenen, vertrauenswürdigen Netz nutzen, nicht in öffentlichen
   WLANs.
 - Eine Firewall auf dem Rechner muss den gewählten TCP-Port (Vorgabe 5059) aus dem Heimnetz zulassen.
 
 ## Grenzen
 
-- Nach einem Neustart von Gramps muss man gwAnd neu verbinden.
 - Fotos, Suche, Orts- und Quellenseiten fehlen noch.
 - Das Gramplet gibt es auf Englisch und Deutsch.
 
