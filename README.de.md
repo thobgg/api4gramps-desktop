@@ -9,8 +9,8 @@ Gramps-Web-Server.
 
 Kein offizielles Projekt von Gramps oder Gramps Web.
 
-**Stand: Vorschau.** Getestet unter Linux mit Gramps 6.0.6. Unter Windows noch nicht ausprobiert. Verbinden per
-QR-Code braucht gwAnd ab Version 1.5 (noch nicht erschienen); mit älteren Versionen geht die Anmeldung von Hand.
+**Stand: Vorschau.** Version 0.2.0 getestet unter Linux mit Gramps 6.0.6 und gwAnd 1.5.1, Version 0.1.0 auch unter
+Windows mit Gramps 6.0.8. Verbinden per QR-Code braucht gwAnd ab Version 1.5.
 
 ## So funktioniert es
 
@@ -68,7 +68,7 @@ Benötigt Gramps 6.0 und gwAnd ab 1.5.
 1. `MobileAccess-<Version>.zip` unter [Releases](https://github.com/thobgg/api4gramps-desktop/releases) laden und in
    den Plugin-Ordner von Gramps entpacken, sodass dort der Ordner `MobileAccess` liegt:
    - Windows: `%APPDATA%\gramps\gramps60\plugins`
-   - Linux: `~/.gramps/gramps60/plugins` (kein Symlink, Gramps folgt ihnen beim Suchen nicht)
+   - Linux: `~/.local/share/gramps/gramps60/plugins` (kein Symlink, Gramps folgt ihnen beim Suchen nicht)
 2. Gramps neu starten, einen Stammbaum öffnen und auf der Übersicht das Gramplet „Mobile Access“ hinzufügen.
 
 ## Lizenz
