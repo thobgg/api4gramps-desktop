@@ -2,130 +2,225 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Mobile Access\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 13:09+0100\n"
+"POT-Creation-Date: 2026-12-28 15:50+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+#: mobileaccess.py:82
 msgid "Port"
 msgstr "Port"
 
+#: mobileaccess.py:101
 msgid "Proposals from the phone (saved only after \"Accept\"):"
 msgstr "Vorschläge vom Handy (werden erst nach „Übernehmen“ gespeichert):"
 
+#: mobileaccess.py:107
+msgid "History"
+msgstr "Verlauf"
+
+#: mobileaccess.py:153
 msgid "Open a family tree first."
 msgstr "Zuerst einen Stammbaum öffnen."
 
+#: mobileaccess.py:170
 msgid "Scan with the phone camera, gwAnd will ask for confirmation."
 msgstr "Mit der Handykamera scannen, gwAnd fragt dann nach."
 
+#: mobileaccess.py:173
 msgid "No QR code: the Python package \"qrcode\" is not installed."
 msgstr "QR-Code fehlt: Python-Paket „qrcode“ ist nicht installiert."
 
+#: mobileaccess.py:175
 #, python-brace-format
-msgid ""
-"The phone must be in the same Wi-Fi network; a firewall must allow TCP port "
-"{port} from the home network. The connection is not encrypted, so use it "
-"only in your own home network."
-msgstr ""
-"Das Handy muss im selben WLAN sein; eine Firewall muss TCP-Port {port} aus "
-"dem Heimnetz zulassen. Die Verbindung ist unverschlüsselt, daher nur im "
-"eigenen Heimnetz nutzen."
+msgid "The phone must be in the same Wi-Fi network; a firewall must allow TCP port {port} from the home network. The connection is not encrypted, so use it only in your own home network."
+msgstr "Das Handy muss im selben WLAN sein; eine Firewall muss TCP-Port {port} aus dem Heimnetz zulassen. Die Verbindung ist unverschlüsselt, daher nur im eigenen Heimnetz nutzen."
 
+#: mobileaccess.py:178
 msgid "Only this computer: a phone can reach it only via USB (adb reverse)."
 msgstr "Nur dieser Rechner: Ein Handy erreicht das nur über USB (adb reverse)."
 
+#: mobileaccess.py:179
 #, python-brace-format
 msgid "Or by hand: address {address}, code (as password) {code}"
 msgstr "Oder von Hand: Adresse {address}, Code (als Passwort) {code}"
 
+#: mobileaccess.py:180
 msgid "The code is valid for one login, then a new one appears."
 msgstr "Der Code gilt für eine Anmeldung, danach erscheint ein neuer."
 
+#: mobileaccess.py:219
 msgid "Shared with gwAnd"
 msgstr "Für gwAnd freigegeben"
 
+#: mobileaccess.py:221
 msgid "Share with gwAnd (off)"
 msgstr "Für gwAnd freigeben (aus)"
 
+#: mobileaccess.py:222
 msgid "gwAnd has no access."
 msgstr "gwAnd kann nicht zugreifen."
 
+#: mobileaccess.py:237 mobileaccess.py:389
 msgid "No family tree open."
 msgstr "Kein Stammbaum geöffnet."
 
+#: mobileaccess.py:276
 #, python-brace-format
 msgid "Port {port} cannot be opened ({error}). Choose another port."
 msgstr "Port {port} lässt sich nicht öffnen ({error}). Anderen Port wählen."
 
+#: mobileaccess.py:307
 msgid "Accept"
 msgstr "Übernehmen"
 
+#: mobileaccess.py:310
 msgid "Discard"
 msgstr "Verwerfen"
 
+#: mobileaccess.py:318
+msgid "accepted"
+msgstr "übernommen"
+
+#: mobileaccess.py:318
+msgid "discarded"
+msgstr "verworfen"
+
+#: mobileaccess.py:318
+msgid "reverted"
+msgstr "zurückgeholt"
+
+#: mobileaccess.py:326 vorschlaege.py:397
+msgid "Revert"
+msgstr "Zurückholen"
+
+#: mobileaccess.py:330
+msgid "Restore"
+msgstr "Wiederherstellen"
+
+#: mobileaccess.py:343
 #, python-brace-format
-msgid "Accepted as {id}. To revert: Edit › Undo."
-msgstr "Übernommen als {id}. Rückgängig: Bearbeiten › Rückgängig."
+msgid "Not done: {reason}"
+msgstr "Nicht ausgeführt: {reason}"
 
+#: mobileaccess.py:348
 #, python-brace-format
-msgid "Not accepted: {reason}"
-msgstr "Nicht übernommen: {reason}"
+msgid "Accepted{ids}. To revert: Edit › Undo or History › Revert."
+msgstr "Übernommen{ids}. Rückgängig: Bearbeiten › Rückgängig oder Verlauf › Zurückholen."
 
-msgid "Proposal discarded."
-msgstr "Vorschlag verworfen."
+#: mobileaccess.py:353
+msgid "Proposal discarded. It stays in the history and can be restored."
+msgstr "Vorschlag verworfen. Er bleibt im Verlauf und lässt sich wiederherstellen."
 
+#: mobileaccess.py:356
+msgid "Proposal restored."
+msgstr "Vorschlag wiederhergestellt."
+
+#: mobileaccess.py:360
+msgid "Reverted. The previous state is back in the family tree."
+msgstr "Zurückgeholt. Der vorige Stand ist wieder im Stammbaum."
+
+#: mobileaccess.py:403
 msgid "Gramps does not respond"
 msgstr "Gramps antwortet nicht"
 
+#: webapi.py:239
 msgid "This filter is not supported yet"
 msgstr "Dieser Filter wird noch nicht unterstützt"
 
+#: webapi.py:367
 msgid "With Gramps Desktop, gwAnd cannot propose this yet"
 msgstr "Mit Gramps Desktop kann gwAnd das noch nicht vorschlagen"
 
+#: webapi.py:368
 #, python-brace-format
 msgid "Not implemented yet: {request}"
 msgstr "Noch nicht umgesetzt: {request}"
 
+#: vorschlaege.py:187
 #, python-brace-format
 msgid "With Gramps Desktop, gwAnd can only propose events so far, not {kind}"
-msgstr ""
-"Mit Gramps Desktop kann gwAnd bisher nur Ereignisse vorschlagen, nicht {kind}"
+msgstr "Mit Gramps Desktop kann gwAnd bisher nur Ereignisse vorschlagen, nicht {kind}"
 
-msgid "Person not found"
-msgstr "Person nicht gefunden"
+#: vorschlaege.py:198
+msgid "Object not found"
+msgstr "Datensatz nicht gefunden"
 
-msgid ""
-"With Gramps Desktop only adding works: existing events are not changed or "
-"removed"
-msgstr ""
-"Mit Gramps Desktop geht nur Hinzufügen: Vorhandene Ereignisse werden nicht "
-"geändert oder entfernt"
+#: vorschlaege.py:200
+msgid "This record was changed in Gramps in the meantime. Please reload and try again."
+msgstr "Dieser Datensatz wurde inzwischen in Gramps geändert. Bitte neu laden und noch einmal versuchen."
 
+#: vorschlaege.py:203 vorschlaege.py:315
+msgid "This record cannot be changed from gwAnd safely"
+msgstr "Dieser Datensatz lässt sich von gwAnd aus nicht sicher ändern"
+
+#: vorschlaege.py:217
 msgid "With Gramps Desktop only adding works: this change is not supported"
-msgstr ""
-"Mit Gramps Desktop geht nur Hinzufügen: Diese Änderung wird nicht unterstützt"
+msgstr "Mit Gramps Desktop geht nur Hinzufügen: Diese Änderung wird nicht unterstützt"
 
+#: vorschlaege.py:221
+msgid "A proposal for this record is still waiting in Gramps. Accept or discard it first."
+msgstr "Zu diesem Datensatz wartet in Gramps noch ein Vorschlag. Erst übernehmen oder verwerfen."
+
+#: vorschlaege.py:230 vorschlaege.py:323
+msgid "The event to be linked is missing"
+msgstr "Das zu verknüpfende Ereignis fehlt"
+
+#: vorschlaege.py:267
 msgid "without date"
 msgstr "ohne Datum"
 
-msgid "The person no longer exists in the tree"
-msgstr "Die Person gibt es im Baum nicht mehr"
+#: vorschlaege.py:283
+#, python-brace-format
+msgid "New event: {event}"
+msgstr "Neues Ereignis: {event}"
 
+#: vorschlaege.py:285
+msgid "Link existing event"
+msgstr "Vorhandenes Ereignis verknüpfen"
+
+#: vorschlaege.py:287
+#, python-brace-format
+msgid "{field}: {count} added"
+msgstr "{field}: {count} hinzugefügt"
+
+#: vorschlaege.py:289
+#, python-brace-format
+msgid "{field}: {old} → {new}"
+msgstr "{field}: {old} → {new}"
+
+#: vorschlaege.py:306
+msgid "The record already exists in the tree (already accepted?)"
+msgstr "Der Datensatz ist schon im Stammbaum (bereits übernommen?)"
+
+#: vorschlaege.py:309
 msgid "The place of the proposal is missing in the tree"
 msgstr "Der Ort des Vorschlags fehlt im Baum"
 
+#: vorschlaege.py:312
+#, python-brace-format
+msgid "{name} no longer exists in the tree"
+msgstr "{name} gibt es im Stammbaum nicht mehr"
+
+#: vorschlaege.py:318
+#, python-brace-format
+msgid "Changed in Gramps in the meantime ({field}); not accepted to avoid overwriting it"
+msgstr "Inzwischen in Gramps geändert ({field}); nicht übernommen, damit nichts überschrieben wird"
+
+#: vorschlaege.py:392
+msgid "No log entry for this proposal"
+msgstr "Zu diesem Vorschlag gibt es keinen Protokolleintrag"
+
+#: vorschlaege.py:396
+msgid "Changed in Gramps since it was accepted; not reverted to avoid losing that change"
+msgstr "Seit dem Übernehmen in Gramps geändert; nicht zurückgeholt, damit diese Änderung nicht verloren geht"
+
+#: mobileaccess.gpr.py:4 mobileaccess.gpr.py:13
 msgid "Mobile Access"
 msgstr "Mobile Access"
 
-msgid ""
-"Shares the open family tree with the Android app gwAnd, on this computer or "
-"in the home network (preview). Changes from the phone arrive as proposals "
-"and are saved only after confirmation."
-msgstr ""
-"Gibt den geöffneten Stammbaum für die Android-App gwAnd frei, auf diesem "
-"Rechner oder im Heimnetz (Vorschau). Änderungen vom Handy kommen als "
-"Vorschläge und werden erst nach Bestätigung gespeichert."
+#: mobileaccess.gpr.py:5
+msgid "Shares the open family tree with the Android app gwAnd, on this computer or in the home network (preview). Changes from the phone arrive as proposals and are saved only after confirmation."
+msgstr "Gibt den geöffneten Stammbaum für die Android-App gwAnd frei, auf diesem Rechner oder im Heimnetz (Vorschau). Änderungen vom Handy kommen als Vorschläge und werden erst nach Bestätigung gespeichert."

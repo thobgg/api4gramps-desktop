@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 13:09+0100\n"
+"POT-Creation-Date: 2026-12-28 15:50+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,27 +17,31 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: mobileaccess.py:74
+#: mobileaccess.py:82
 msgid "Port"
 msgstr ""
 
-#: mobileaccess.py:88
+#: mobileaccess.py:101
 msgid "Proposals from the phone (saved only after \"Accept\"):"
 msgstr ""
 
-#: mobileaccess.py:109
+#: mobileaccess.py:107
+msgid "History"
+msgstr ""
+
+#: mobileaccess.py:153
 msgid "Open a family tree first."
 msgstr ""
 
-#: mobileaccess.py:126
+#: mobileaccess.py:170
 msgid "Scan with the phone camera, gwAnd will ask for confirmation."
 msgstr ""
 
-#: mobileaccess.py:129
+#: mobileaccess.py:173
 msgid "No QR code: the Python package \"qrcode\" is not installed."
 msgstr ""
 
-#: mobileaccess.py:131
+#: mobileaccess.py:175
 #, python-brace-format
 msgid ""
 "The phone must be in the same Wi-Fi network; a firewall must allow TCP port "
@@ -45,63 +49,91 @@ msgid ""
 "only in your own home network."
 msgstr ""
 
-#: mobileaccess.py:134
+#: mobileaccess.py:178
 msgid "Only this computer: a phone can reach it only via USB (adb reverse)."
 msgstr ""
 
-#: mobileaccess.py:135
+#: mobileaccess.py:179
 #, python-brace-format
 msgid "Or by hand: address {address}, code (as password) {code}"
 msgstr ""
 
-#: mobileaccess.py:136
+#: mobileaccess.py:180
 msgid "The code is valid for one login, then a new one appears."
 msgstr ""
 
-#: mobileaccess.py:174
+#: mobileaccess.py:219
 msgid "Shared with gwAnd"
 msgstr ""
 
-#: mobileaccess.py:176
+#: mobileaccess.py:221
 msgid "Share with gwAnd (off)"
 msgstr ""
 
-#: mobileaccess.py:177
+#: mobileaccess.py:222
 msgid "gwAnd has no access."
 msgstr ""
 
-#: mobileaccess.py:192 mobileaccess.py:294
+#: mobileaccess.py:237 mobileaccess.py:389
 msgid "No family tree open."
 msgstr ""
 
-#: mobileaccess.py:230
+#: mobileaccess.py:276
 #, python-brace-format
 msgid "Port {port} cannot be opened ({error}). Choose another port."
 msgstr ""
 
-#: mobileaccess.py:246
+#: mobileaccess.py:307
 msgid "Accept"
 msgstr ""
 
-#: mobileaccess.py:248
+#: mobileaccess.py:310
 msgid "Discard"
 msgstr ""
 
-#: mobileaccess.py:259
+#: mobileaccess.py:318
+msgid "accepted"
+msgstr ""
+
+#: mobileaccess.py:318
+msgid "discarded"
+msgstr ""
+
+#: mobileaccess.py:318
+msgid "reverted"
+msgstr ""
+
+#: mobileaccess.py:326 vorschlaege.py:397
+msgid "Revert"
+msgstr ""
+
+#: mobileaccess.py:330
+msgid "Restore"
+msgstr ""
+
+#: mobileaccess.py:343
 #, python-brace-format
-msgid "Accepted as {id}. To revert: Edit › Undo."
+msgid "Not done: {reason}"
 msgstr ""
 
-#: mobileaccess.py:261
+#: mobileaccess.py:348
 #, python-brace-format
-msgid "Not accepted: {reason}"
+msgid "Accepted{ids}. To revert: Edit › Undo or History › Revert."
 msgstr ""
 
-#: mobileaccess.py:265
-msgid "Proposal discarded."
+#: mobileaccess.py:353
+msgid "Proposal discarded. It stays in the history and can be restored."
 msgstr ""
 
-#: mobileaccess.py:308
+#: mobileaccess.py:356
+msgid "Proposal restored."
+msgstr ""
+
+#: mobileaccess.py:360
+msgid "Reverted. The previous state is back in the family tree."
+msgstr ""
+
+#: mobileaccess.py:403
 msgid "Gramps does not respond"
 msgstr ""
 
@@ -109,44 +141,99 @@ msgstr ""
 msgid "This filter is not supported yet"
 msgstr ""
 
-#: webapi.py:366
+#: webapi.py:367
 msgid "With Gramps Desktop, gwAnd cannot propose this yet"
 msgstr ""
 
-#: webapi.py:367
+#: webapi.py:368
 #, python-brace-format
 msgid "Not implemented yet: {request}"
 msgstr ""
 
-#: vorschlaege.py:91
+#: vorschlaege.py:187
 #, python-brace-format
 msgid "With Gramps Desktop, gwAnd can only propose events so far, not {kind}"
 msgstr ""
 
-#: vorschlaege.py:100
-msgid "Person not found"
+#: vorschlaege.py:198
+msgid "Object not found"
 msgstr ""
 
-#: vorschlaege.py:104
+#: vorschlaege.py:200
 msgid ""
-"With Gramps Desktop only adding works: existing events are not changed or "
-"removed"
+"This record was changed in Gramps in the meantime. Please reload and try "
+"again."
 msgstr ""
 
-#: vorschlaege.py:107
+#: vorschlaege.py:203 vorschlaege.py:315
+msgid "This record cannot be changed from gwAnd safely"
+msgstr ""
+
+#: vorschlaege.py:217
 msgid "With Gramps Desktop only adding works: this change is not supported"
 msgstr ""
 
-#: vorschlaege.py:130
+#: vorschlaege.py:221
+msgid ""
+"A proposal for this record is still waiting in Gramps. Accept or discard it "
+"first."
+msgstr ""
+
+#: vorschlaege.py:230 vorschlaege.py:323
+msgid "The event to be linked is missing"
+msgstr ""
+
+#: vorschlaege.py:267
 msgid "without date"
 msgstr ""
 
-#: vorschlaege.py:138
-msgid "The person no longer exists in the tree"
+#: vorschlaege.py:283
+#, python-brace-format
+msgid "New event: {event}"
 msgstr ""
 
-#: vorschlaege.py:149
+#: vorschlaege.py:285
+msgid "Link existing event"
+msgstr ""
+
+#: vorschlaege.py:287
+#, python-brace-format
+msgid "{field}: {count} added"
+msgstr ""
+
+#: vorschlaege.py:289
+#, python-brace-format
+msgid "{field}: {old} → {new}"
+msgstr ""
+
+#: vorschlaege.py:306
+msgid "The record already exists in the tree (already accepted?)"
+msgstr ""
+
+#: vorschlaege.py:309
 msgid "The place of the proposal is missing in the tree"
+msgstr ""
+
+#: vorschlaege.py:312
+#, python-brace-format
+msgid "{name} no longer exists in the tree"
+msgstr ""
+
+#: vorschlaege.py:318
+#, python-brace-format
+msgid ""
+"Changed in Gramps in the meantime ({field}); not accepted to avoid "
+"overwriting it"
+msgstr ""
+
+#: vorschlaege.py:392
+msgid "No log entry for this proposal"
+msgstr ""
+
+#: vorschlaege.py:396
+msgid ""
+"Changed in Gramps since it was accepted; not reverted to avoid losing that "
+"change"
 msgstr ""
 
 #: mobileaccess.gpr.py:4 mobileaccess.gpr.py:13

@@ -17,7 +17,7 @@ from gramps.gen.lib.json_utils import object_to_dict
 from gramps.gen.lib import EventType, Person
 from gramps.gen.utils.place import conv_lat_lon
 
-from vorschlaege import Abgelehnt
+from vorschlaege import Abgelehnt, Konflikt
 from uebersetzung import _
 
 GESCHLECHT = {Person.MALE: "M", Person.FEMALE: "F", Person.UNKNOWN: "U"}
@@ -248,8 +248,7 @@ def _schluessel(d, keys):
 
 def personen_liste(db, q):
     if "rules" in q:
-        personen = [db.get_person_from_handle(h) for h in _handles_aus_regeln(q["rules"])]
-        personen = [p for p in personen if p]
+        personen = [db.get_person_from_handle(h) for h in _handles_aus_regeln(q["rules"]) if db.has_person_handle(h)]
     else:
         personen = list(db.iter_people())
     sortierung = q.get("sort", "")
@@ -339,7 +338,7 @@ class Dienst:
             return 200, aus, {"X-Total-Count": str(gesamt)}
         m = re.fullmatch(r"/api/people/([0-9a-f]+)/(timeline/)?", p)
         if m and methode == "GET":
-            person = db.get_person_from_handle(m.group(1))
+            person = db.get_person_from_handle(m.group(1)) if db.has_person_handle(m.group(1)) else None
             if person is None:
                 raise Fehler(404, "Not found")
             if m.group(2):
@@ -355,11 +354,13 @@ class Dienst:
             try:
                 if p == "/api/objects/" and methode == "POST":
                     return 201, self.vorschlaege.objekte_anlegen(json.loads(rumpf)), {}
-                m = re.fullmatch(r"/api/people/([0-9a-f]+)/", p)
+                m = re.fullmatch(r"/api/(people|events|families)/([0-9a-f]+)/", p)
                 if m and methode == "PUT":
                     neu = json.loads(rumpf)
-                    self.vorschlaege.person_aendern(db, m.group(1), neu)
+                    self.vorschlaege.aendern(db, m.group(1), m.group(2), neu)
                     return 200, neu, {}
+            except Konflikt as e:
+                raise Fehler(409, str(e))
             except Abgelehnt as e:
                 raise Fehler(422, str(e))
         if methode in ("POST", "PUT", "DELETE"):

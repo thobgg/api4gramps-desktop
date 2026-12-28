@@ -27,6 +27,22 @@ QR-Code braucht gwAnd ab Version 1.5 (noch nicht erschienen); mit älteren Versi
 Gramps Desktop bleibt das einzige Programm, das den Stammbaum öffnet. Alle Zugriffe laufen über die Verbindung,
 die Gramps ohnehin offen hat.
 
+## Datensicherheit
+
+- Ein Vorschlag speichert nur die Felder, die gwAnd geändert hat, mit altem und neuem Wert. Felder, die gwAnd nicht
+  angefasst hat, bleiben in Gramps, wie sie sind.
+- „Übernehmen“ schreibt nur, wenn die geänderten Felder in Gramps noch den alten Wert haben. Hat sie inzwischen
+  jemand geändert, zeigt der Vorschlag den Konflikt und lässt sich nicht übernehmen; es wird nichts überschrieben.
+  Ein neues Ereignis verträgt sich immer mit anderen Änderungen.
+- gwAnd muss vom aktuellen Stand ausgehen: Eine Änderung auf Grundlage einer veralteten Kopie wird abgelehnt, gwAnd
+  bittet dann, neu zu laden.
+- Vorschläge und ein Protokoll liegen je Stammbaum im Datenordner von Gramps (`mobileaccess/<Baum-ID>`), so
+  geschrieben, dass ein Absturz oder Stromausfall keine halbe Datei hinterlässt. gwAnd bekommt erst danach seine
+  Bestätigung.
+- Nichts wird gelöscht. „Verwerfen“ legt einen Vorschlag in den Verlauf, dort lässt er sich wiederherstellen.
+  „Übernehmen“ protokolliert den Stand vorher und nachher; „Zurückholen“ im Verlauf stellt den vorigen Stand auch
+  nach einem Neustart von Gramps wieder her, sofern die Datensätze seitdem nicht geändert wurden.
+
 ## Sicherheit
 
 - Eingeschaltet ist der Dienst im Heimnetz erreichbar. Ohne den Code aus dem Gramplet kommt niemand hinein, und

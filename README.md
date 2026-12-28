@@ -26,6 +26,20 @@ gwAnd 1.5 or later (not yet released); with older versions you log in by hand.
 Gramps Desktop stays the only program that opens the family tree. All access goes through the connection Gramps
 already has open.
 
+## Data safety
+
+- A proposal stores only the fields gwAnd changed, with their old and new value. Fields gwAnd did not touch stay as
+  they are in Gramps.
+- "Accept" writes only if the changed fields still have their old value in Gramps. If someone changed them in the
+  meantime, the proposal shows the conflict and cannot be accepted, so nothing is overwritten. Adding an event
+  never conflicts with other changes.
+- gwAnd must work from the current state: a change based on an outdated copy is refused and gwAnd asks to reload.
+- Proposals and a log are kept per family tree in the Gramps data folder (`mobileaccess/<tree id>`), written so that
+  a crash or power cut cannot leave a half-written file. gwAnd gets its confirmation only after that.
+- Nothing is deleted. "Discard" moves a proposal to the history, where it can be restored. "Accept" logs the state
+  before and after; "Revert" in the history brings back the previous state even after restarting Gramps, provided
+  the records have not been changed since.
+
 ## Security
 
 - When switched on, the service is reachable in the home network. Nobody gets in without the code shown in the
@@ -49,6 +63,14 @@ Needs Gramps 6.0 and gwAnd 1.5 or newer.
    - Windows: `%APPDATA%\gramps\gramps60\plugins`
    - Linux: `~/.gramps/gramps60/plugins` (no symlink, Gramps does not follow them when searching)
 2. Restart Gramps, open a family tree and add the "Mobile Access" gramplet to the dashboard.
+
+## Tests
+
+The proposal logic is tested against a real Gramps family tree (a copy is used per test):
+
+```
+GRAMPSHOME=<folder with a test tree> MA_BAUM=<tree name> python3 -m unittest tests/test_vorschlaege.py
+```
 
 ## Translations
 

@@ -2,7 +2,7 @@
 Prototyp ohne Gramps-Oberfläche: öffnet einen Baum und beantwortet gwAnd. Alle Datenbankzugriffe laufen in EINEM
 Thread (wie später im Hauptthread von Gramps Desktop); der HTTP-Server reicht Anfragen über eine Warteschlange weiter.
 
-Aufruf: GRAMPSHOME=... python3 server_eigenstaendig.py <Baumname> <Passwortdatei> [port] [Vorschlagsdatei]
+Aufruf: GRAMPSHOME=... python3 server_eigenstaendig.py <Baumname> <Passwortdatei> [port] [Vorschlagsordner]
 """
 import http.server
 import json
@@ -52,7 +52,7 @@ db = open_database(baum)
 if db is None:
     sys.exit(f"Baum '{baum}' nicht gefunden oder gesperrt (in Gramps Desktop geöffnet?)")
 signal.signal(signal.SIGTERM, lambda *a: sys.exit(0))  # sauber schließen, Sperre entfernen
-vorschlaege = Vorschlaege(sys.argv[4]) if len(sys.argv) > 4 else None
+vorschlaege = Vorschlaege(db.get_dbid(), ordner=sys.argv[4]) if len(sys.argv) > 4 else None
 dienst = Dienst(db, open(passdatei).read().strip(), baum, vorschlaege)
 print(f"Mobile Access für '{baum}' auf http://127.0.0.1:{port}", file=sys.stderr)
 try:

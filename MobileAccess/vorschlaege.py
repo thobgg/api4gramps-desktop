@@ -1,41 +1,81 @@
 """
-Vorschlagsliste: Schreibwünsche von gwAnd werden nicht sofort in den Baum geschrieben, sondern als Vorschlag
-gesammelt. Erst „Übernehmen“ in Gramps Desktop schreibt, in EINER Gramps-Transaktion (Bearbeiten › Rückgängig).
+Vorschläge: Schreibwünsche von gwAnd werden nicht sofort in den Baum geschrieben, sondern gesammelt. Erst
+„Übernehmen“ in Gramps Desktop schreibt, in EINER Gramps-Transaktion (Bearbeiten › Rückgängig).
 
-Prototyp-Umfang: neues Ereignis an einer Person (gwAnd: POST /api/objects/ mit Event, danach PUT /api/people/<h>,
-das nur den Ereignisverweis anhängt). Alles andere wird abgelehnt: „unterwegs nur hinzufügen“.
+Grundsätze (keine Datenverluste, alles nachvollziehbar):
+- Ein Vorschlag speichert nicht den ganzen Datensatz, sondern je geändertem Feld den alten und den neuen Wert
+  ("setzen") oder die angehängten Einträge einer Liste ("anhaengen"). Felder, die gwAnd nicht geändert hat, bleiben
+  beim Übernehmen unberührt, auch wenn sie in Gramps inzwischen anders sind.
+- "setzen" wird nur übernommen, wenn das Feld in Gramps noch den alten Wert hat; sonst Konflikt, nichts wird
+  geschrieben (optimistische Nebenläufigkeitskontrolle). "anhaengen" verträgt sich mit anderen Änderungen.
+- gwAnd muss vom aktuellen Stand ausgehen: Stimmt "change" im gesendeten Datensatz nicht mit Gramps überein, wird
+  der Wunsch abgelehnt (neu laden).
+- Gespeichert wird im Datenordner von Gramps (nicht im Plugin-Ordner, der beim Aktualisieren ersetzt wird), je
+  Stammbaum, atomar und mit fsync. gwAnd bekommt erst danach eine Bestätigung.
+- Nichts wird gelöscht: Verwerfen markiert nur. Übernehmen und Zurückholen schreiben den Stand vorher und nachher
+  in ein Protokoll (protokoll.jsonl, nur anhängen); daraus lässt sich ein Vorschlag auch nach einem Neustart von
+  Gramps zurückholen, wenn die Objekte seitdem nicht geändert wurden.
 """
 import json
 import os
 import time
 import uuid
 
-from gramps.gen.db import DbTxn
+from gramps.gen.const import USER_DATA
 from gramps.gen.datehandler import displayer as datumsanzeige
+from gramps.gen.db import DbTxn
 from gramps.gen.display.name import displayer as namen
-from gramps.gen.lib import Date, Event, EventRef, EventRoleType, EventType
+from gramps.gen.lib.json_utils import data_to_object, object_to_dict
 
+from rueckweg import gleich, schema_von, vollstaendig_umkehrbar, zurueck
 from uebersetzung import _
+
+# Was gwAnd derzeit vorschlagen darf: Klasse -> Feld -> erlaubte Arten. Alles andere lehnt das Gramplet ab.
+ERLAUBT = {"Person": {"event_ref_list": {"anhaengen"}}}
+NEU_ERLAUBT = {"Event"}
+ART_ZU_KLASSE = {"people": "Person", "events": "Event", "families": "Family"}
+NUR_LESEN = {"change", "handle", "profile", "extended", "backlinks"}
 
 
 class Abgelehnt(Exception):
     pass
 
 
-def _typ(text, cls):
-    t = cls()
-    t.set_from_xml_str(text)
-    return t
+class Konflikt(Exception):
+    pass
 
 
-def _datum(d):
-    """Datum aus dem JSON von gwAnd als Gramps-Date, oder None."""
-    if not d or not d.get("dateval"):
+def _holen(db, klasse, handle):
+    """Objekt oder None (Gramps 6 wirft bei unbekanntem Handle HandleError statt None zu liefern)."""
+    k = klasse.lower()
+    if not handle or not getattr(db, f"has_{k}_handle")(handle):
         return None
-    datum = Date()
-    datum.set(quality=d.get("quality", 0), modifier=d.get("modifier", 0), calendar=d.get("calendar", 0),
-              value=tuple(d["dateval"]), text=d.get("text") or None)
-    return datum
+    return getattr(db, f"get_{k}_from_handle")(handle)
+
+
+def _ohne_change(d):
+    return {k: v for k, v in d.items() if k != "change"} if isinstance(d, dict) else d
+
+
+def _api(obj):
+    from webapi import roh  # spät, webapi importiert dieses Modul
+    return roh(obj)
+
+
+def _sicher_schreiben(pfad, text):
+    """Atomar: in Hilfsdatei schreiben, auf die Platte zwingen, dann umbenennen (POSIX rename, Windows os.replace)."""
+    tmp = pfad + ".neu"
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(text)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, pfad)
+    if hasattr(os, "O_DIRECTORY"):  # Linux/macOS: auch den Verzeichniseintrag sichern
+        fd = os.open(os.path.dirname(pfad), os.O_DIRECTORY)
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
 
 
 def einsortieren(db, person, ref, ev):
@@ -51,7 +91,7 @@ def einsortieren(db, person, ref, ev):
     pos = len(refs)
     if neu_wert:
         for i, r in enumerate(refs):
-            alt = db.get_event_from_handle(r.ref)
+            alt = _holen(db, "Event", r.ref)
             wert = alt.get_date_object().get_sort_value() if alt else 0
             if wert and wert > neu_wert:
                 pos = i
@@ -67,98 +107,300 @@ def einsortieren(db, person, ref, ev):
             person.death_ref_index = pos
 
 
+def _jetzt(sekunden=False):
+    return time.strftime("%Y-%m-%d %H:%M:%S" if sekunden else "%Y-%m-%d %H:%M")
+
+
 class Vorschlaege:
-    def __init__(self, ablage):
-        """ablage: JSON-Datei; Vorschläge überstehen einen Neustart von Gramps."""
-        self.ablage = ablage
-        self.offen_objekte = {}  # Handle -> Objekt-JSON aus POST, wartet auf das zugehörige PUT
-        self.liste = json.load(open(ablage, encoding="utf-8")) if os.path.exists(ablage) else []
+    def __init__(self, dbid, ordner=None, alt_datei=None):
+        """
+        dbid: Kennung des Stammbaums; Vorschläge gehören zu genau diesem Baum.
+        ordner: Ablage (Vorgabe: <Gramps-Datenordner>/mobileaccess/<dbid>).
+        alt_datei: Ablage der Fassung 0.1.0 im Plugin-Ordner; wird einmal übernommen und umbenannt, nicht gelöscht.
+        """
+        self.dbid = dbid
+        self.ordner = ordner or os.path.join(USER_DATA, "mobileaccess", dbid)
+        os.makedirs(self.ordner, exist_ok=True)
+        self.datei = os.path.join(self.ordner, "vorschlaege.json")
+        self.protokoll = os.path.join(self.ordner, "protokoll.jsonl")
+        self.offen_objekte = {}  # Handle -> Objekt aus POST, wartet auf das PUT, das es einhängt (nur im Speicher)
+        self.alle = []
+        if os.path.exists(self.datei):
+            with open(self.datei, encoding="utf-8") as f:
+                self.alle = json.load(f)
         self.beobachter = []
+        if alt_datei and os.path.exists(alt_datei):
+            self._alte_uebernehmen(alt_datei)
+
+    # ── Ablage ────────────────────────────────────────────────────────────
+    @property
+    def liste(self):
+        return [v for v in self.alle if v["status"] == "offen"]
+
+    @property
+    def verlauf(self):
+        return [v for v in self.alle if v["status"] != "offen"]
 
     def _speichern(self):
-        tmp = self.ablage + ".neu"
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(self.liste, f, ensure_ascii=False, indent=1)
-        os.replace(tmp, self.ablage)
+        _sicher_schreiben(self.datei, json.dumps(self.alle, ensure_ascii=False, indent=1))
         for b in self.beobachter:
             b()
 
-    # ── von gwAnd ────────────────────────────────────────────────────────
+    def _protokollieren(self, eintrag):
+        """Nur anhängen, nie umschreiben; jede Zeile ein JSON-Objekt."""
+        with open(self.protokoll, "a", encoding="utf-8") as f:
+            f.write(json.dumps(eintrag, ensure_ascii=False) + "\n")
+            f.flush()
+            os.fsync(f.fileno())
+
+    def protokoll_eintraege(self, vid):
+        if not os.path.exists(self.protokoll):
+            return []
+        with open(self.protokoll, encoding="utf-8") as f:
+            return [e for e in (json.loads(z) for z in f if z.strip()) if e.get("vorschlag") == vid]
+
+    def _alte_uebernehmen(self, alt_datei):
+        """Vorschläge der Fassung 0.1.0 (Liste mit art 'ereignis_an_person') in die neue Form bringen."""
+        with open(alt_datei, encoding="utf-8") as f:
+            alte = json.load(f)
+        for v in alte:
+            if v.get("art") != "ereignis_an_person" or any(x["id"] == v["id"] for x in self.alle):
+                continue
+            ev = v["ereignis"]
+            self.alle.append({
+                "id": v["id"], "zeit": v["zeit"], "status": "offen", "titel": v.get("person_name", ""),
+                "objekte": [
+                    {"klasse": "Event", "handle": ev["handle"], "neu": True, "daten": ev},
+                    {"klasse": "Person", "handle": v["person"], "neu": False, "name": v.get("person_name", ""),
+                     "felder": {"event_ref_list": {"art": "anhaengen",
+                                                   "eintraege": [{"ref": ev["handle"], "role": v["rolle"]}]}}},
+                ],
+            })
+        self._speichern()
+        os.replace(alt_datei, alt_datei + ".uebernommen")
+
+    # ── von gwAnd ─────────────────────────────────────────────────────────
     def objekte_anlegen(self, objekte):
         aus = []
         for o in objekte:
-            if o.get("_class") != "Event":
+            if o.get("_class") not in NEU_ERLAUBT:
                 raise Abgelehnt(_("With Gramps Desktop, gwAnd can only propose events so far, not {kind}").format(
                     kind=o.get("_class")))
             self.offen_objekte[o["handle"]] = o
-            aus.append({"type": "add", "handle": o["handle"], "_class": "Event", "new": {"gramps_id": ""}})
+            aus.append({"type": "add", "handle": o["handle"], "_class": o["_class"], "new": {"gramps_id": ""}})
         return aus
 
-    def person_aendern(self, db, handle, neu):
-        person = db.get_person_from_handle(handle)
-        if person is None:
-            raise Abgelehnt(_("Person not found"))
-        alt_refs = [r.ref for r in person.get_event_ref_list()]
-        neu_refs = [r["ref"] for r in neu.get("event_ref_list", [])]
-        if neu_refs[: len(alt_refs)] != alt_refs:
-            raise Abgelehnt(_("With Gramps Desktop only adding works: existing events are not changed or removed"))
-        dazu = neu_refs[len(alt_refs):]
-        if not dazu or any(h not in self.offen_objekte for h in dazu):
-            raise Abgelehnt(_("With Gramps Desktop only adding works: this change is not supported"))
-        for h in dazu:
-            ev = self.offen_objekte.pop(h)
-            rolle = next(r.get("role", "Primary") for r in neu["event_ref_list"] if r["ref"] == h)
-            self.liste.append({
-                "id": uuid.uuid4().hex,
-                "zeit": time.strftime("%Y-%m-%d %H:%M"),
-                "art": "ereignis_an_person",
-                "person": handle,
-                "person_name": namen.display(person),
-                "person_stand": person.change,
-                "ereignis": ev,
-                "rolle": rolle,
-            })
-        self._speichern()
+    def aendern(self, db, art, handle, neu):
+        """PUT /api/<art>/<handle> von gwAnd: Unterschied zum heutigen Stand als Vorschlag speichern."""
+        klasse = ART_ZU_KLASSE.get(art)
+        obj = _holen(db, klasse, handle) if klasse else None
+        if obj is None:
+            raise Abgelehnt(_("Object not found"))
+        if neu.get("change") is not None and neu["change"] != obj.change:
+            raise Konflikt(_("This record was changed in Gramps in the meantime. Please reload and try again."))
+        heute = _api(obj)
+        if not vollstaendig_umkehrbar(obj, heute):
+            raise Abgelehnt(_("This record cannot be changed from gwAnd safely"))
+        schema = schema_von(klasse)["properties"]
+        felder = {}
+        for k, wert in neu.items():
+            if k in NUR_LESEN or k not in schema or gleich(wert, heute.get(k)):
+                continue
+            alt = heute.get(k)
+            if isinstance(alt, list) and isinstance(wert, list) and len(wert) > len(alt) and gleich(wert[:len(alt)], alt):
+                felder[k] = {"art": "anhaengen", "eintraege": wert[len(alt):]}
+            else:
+                felder[k] = {"art": "setzen", "alt": alt, "neu": wert}
+        self._abgeleitete_weglassen(felder)
+        for k, f in felder.items():
+            if f["art"] not in ERLAUBT.get(klasse, {}).get(k, set()):
+                raise Abgelehnt(_("With Gramps Desktop only adding works: this change is not supported"))
+        if not felder:
+            return
+        if any(f["art"] == "setzen" for f in felder.values()) and self._offen_fuer(handle):
+            raise Konflikt(_("A proposal for this record is still waiting in Gramps. Accept or discard it first."))
+        objekte = []
+        for k, f in felder.items():
+            if f["art"] == "anhaengen" and k == "event_ref_list":
+                for r in f["eintraege"]:
+                    if r["ref"] in self.offen_objekte:
+                        objekte.append({"klasse": "Event", "handle": r["ref"], "neu": True,
+                                        "daten": self.offen_objekte[r["ref"]]})
+                    elif _holen(db, "Event", r["ref"]) is None:
+                        raise Abgelehnt(_("The event to be linked is missing"))
+        name = namen.display(obj) if klasse == "Person" else obj.gramps_id
+        objekte.append({"klasse": klasse, "handle": handle, "neu": False, "name": name, "felder": felder})
+        v = {"id": uuid.uuid4().hex, "zeit": _jetzt(), "status": "offen", "titel": name, "objekte": objekte}
+        self.alle.append(v)
+        self._speichern()  # erst danach antwortet das Gramplet gwAnd
+        for o in objekte:
+            self.offen_objekte.pop(o["handle"], None)
 
-    # ── in Gramps Desktop ────────────────────────────────────────────────
     @staticmethod
-    def beschreibung(v):
-        """Ereignisart und Datum so, wie Gramps sie in seiner eingestellten Sprache anzeigt."""
-        e = v["ereignis"]
-        art = str(_typ(e.get("type", "Unknown"), EventType))
-        datum = _datum(e.get("date"))
-        datum_text = datumsanzeige.display(datum) if datum and not datum.is_empty() else _("without date")
-        text = f' "{e["description"]}"' if e.get("description") else ""
-        return f"{v['person_name']}: {art} {datum_text}{text}"
+    def _abgeleitete_weglassen(felder):
+        """
+        gwAnd setzt beim Anhängen der ersten Geburt bzw. des ersten Todes birth_ref_index/death_ref_index auf den neuen
+        Verweis. Das ergibt sich beim Übernehmen ohnehin (einsortieren), auf dem dann gültigen Platz; der Index aus
+        gwAnd wäre nach dem Einsortieren falsch. Nur dieser Fall wird weggelassen: alter Wert -1, neuer Wert zeigt auf
+        einen angehängten Verweis.
+        """
+        dazu = felder.get("event_ref_list")
+        if not dazu or dazu["art"] != "anhaengen":
+            return
+        for k in ("birth_ref_index", "death_ref_index"):
+            f = felder.get(k)
+            if f and f["art"] == "setzen" and f["alt"] == -1 and isinstance(f["neu"], int) and f["neu"] >= 0:
+                del felder[k]
+
+    def _offen_fuer(self, handle):
+        return any(o["handle"] == handle for v in self.liste for o in v["objekte"])
+
+    # ── Anzeige ───────────────────────────────────────────────────────────
+    @staticmethod
+    def _ereignis(daten):
+        return data_to_object(zurueck(daten, schema_von("Event")))
+
+    @classmethod
+    def ereignis_text(cls, daten):
+        ev = cls._ereignis(daten)
+        d = ev.get_date_object()
+        datum = datumsanzeige.display(d) if d and not d.is_empty() else _("without date")
+        text = f' "{ev.get_description()}"' if ev.get_description() else ""
+        return f"{ev.get_type()} {datum}{text}"
+
+    @classmethod
+    def zeilen(cls, v):
+        """Was der Vorschlag ändert, Zeile für Zeile, wie Gramps es anzeigt."""
+        neu = {o["handle"]: o for o in v["objekte"] if o["neu"]}
+        aus = []
+        for o in v["objekte"]:
+            if o["neu"]:
+                continue
+            for k, f in o["felder"].items():
+                if f["art"] == "anhaengen" and k == "event_ref_list":
+                    for r in f["eintraege"]:
+                        if r["ref"] in neu:
+                            aus.append(_("New event: {event}").format(event=cls.ereignis_text(neu[r["ref"]]["daten"])))
+                        else:
+                            aus.append(_("Link existing event"))
+                elif f["art"] == "anhaengen":
+                    aus.append(_("{field}: {count} added").format(field=k, count=len(f["eintraege"])))
+                else:
+                    aus.append(_("{field}: {old} → {new}").format(
+                        field=k, old=json.dumps(f["alt"], ensure_ascii=False)[:80],
+                        new=json.dumps(f["neu"], ensure_ascii=False)[:80]))
+        return aus
+
+    @classmethod
+    def beschreibung(cls, v):
+        return f"{v['titel']}: " + "; ".join(cls.zeilen(v))
+
+    # ── Prüfen und Übernehmen in Gramps Desktop ───────────────────────────
+    def pruefen(self, db, v):
+        """None, wenn der Vorschlag übernommen werden kann, sonst der Grund (Konflikt)."""
+        neu = {o["handle"] for o in v["objekte"] if o["neu"]}
+        for o in v["objekte"]:
+            obj = _holen(db, o["klasse"], o["handle"])
+            if o["neu"]:
+                if obj is not None:
+                    return _("The record already exists in the tree (already accepted?)")
+                ort = o["daten"].get("place")
+                if ort and _holen(db, "Place", ort) is None:
+                    return _("The place of the proposal is missing in the tree")
+                continue
+            if obj is None:
+                return _("{name} no longer exists in the tree").format(name=o.get("name", ""))
+            heute = _api(obj)
+            if not vollstaendig_umkehrbar(obj, heute):
+                return _("This record cannot be changed from gwAnd safely")
+            for k, f in o["felder"].items():
+                if f["art"] == "setzen" and not gleich(heute.get(k), f["alt"]):
+                    return _("Changed in Gramps in the meantime ({field}); not accepted to avoid overwriting it").format(
+                        field=k)
+                if f["art"] == "anhaengen" and k == "event_ref_list":
+                    for r in f["eintraege"]:
+                        if r["ref"] not in neu and _holen(db, "Event", r["ref"]) is None:
+                            return _("The event to be linked is missing")
+        return None
 
     def uebernehmen(self, db, vid):
-        v = next(x for x in self.liste if x["id"] == vid)
-        person = db.get_person_from_handle(v["person"])
-        if person is None:
-            raise Abgelehnt(_("The person no longer exists in the tree"))
-        e = v["ereignis"]
-        ev = Event()
-        ev.set_handle(e["handle"])  # Handle von gwAnd, damit das Handy es wiedererkennt
-        ev.set_type(_typ(e.get("type", "Unknown"), EventType))
-        ev.set_description(e.get("description", ""))
-        datum = _datum(e.get("date"))
-        if datum:
-            ev.set_date_object(datum)
-        if e.get("place"):
-            if db.get_place_from_handle(e["place"]) is None:
-                raise Abgelehnt(_("The place of the proposal is missing in the tree"))
-            ev.set_place_handle(e["place"])
-        ref = EventRef()
-        ref.set_reference_handle(ev.get_handle())
-        ref.set_role(_typ(v["rolle"], EventRoleType))
-        with DbTxn(f"gwAnd: {self.beschreibung(v)}", db) as trans:
-            db.add_event(ev, trans)
-            einsortieren(db, person, ref, ev)
-            db.commit_person(person, trans)
-        self.liste.remove(v)
+        v = next(x for x in self.alle if x["id"] == vid and x["status"] == "offen")
+        grund = self.pruefen(db, v)
+        if grund:
+            raise Abgelehnt(grund)
+        vorher, neue_events = {}, {}
+        for o in v["objekte"]:
+            obj = _holen(db, o["klasse"], o["handle"])
+            vorher[o["handle"]] = object_to_dict(obj) if obj is not None else None
+        with DbTxn(f"gwAnd: {self.beschreibung(v)}"[:200], db) as trans:
+            for o in v["objekte"]:
+                if o["neu"]:
+                    ev = self._ereignis(o["daten"])
+                    ev.set_handle(o["handle"])  # Handle von gwAnd, damit das Handy es wiedererkennt
+                    ev.set_gramps_id(None)
+                    db.add_event(ev, trans)
+                    neue_events[o["handle"]] = ev
+            for o in v["objekte"]:
+                if o["neu"]:
+                    continue
+                obj = _holen(db, o["klasse"], o["handle"])
+                d = object_to_dict(obj)
+                schema = schema_von(o["klasse"])["properties"]
+                for k, f in o["felder"].items():
+                    if f["art"] == "setzen":
+                        d[k] = zurueck(f["neu"], schema[k])
+                    elif f["art"] == "anhaengen" and k != "event_ref_list":
+                        d[k] = d[k] + [zurueck(x, schema[k]["items"]) for x in f["eintraege"]]
+                obj = data_to_object(d)
+                f = o["felder"].get("event_ref_list")
+                if f and f["art"] == "anhaengen":
+                    for r in f["eintraege"]:
+                        ref = data_to_object(zurueck(r, schema["event_ref_list"]["items"]))
+                        ev = neue_events.get(r["ref"]) or _holen(db, "Event", r["ref"])
+                        einsortieren(db, obj, ref, ev)
+                getattr(db, f"commit_{o['klasse'].lower()}")(obj, trans)
+        nachher = {o["handle"]: object_to_dict(_holen(db, o["klasse"], o["handle"])) for o in v["objekte"]}
+        self._protokollieren({"zeit": _jetzt(True), "vorschlag": vid, "aktion": "uebernommen",
+                              "objekte": [{"klasse": o["klasse"], "handle": o["handle"], "vorher": vorher[o["handle"]],
+                                           "nachher": nachher[o["handle"]]} for o in v["objekte"]]})
+        v["status"], v["erledigt"] = "uebernommen", _jetzt()
         self._speichern()
-        return ev.gramps_id
+        return [e.gramps_id for e in neue_events.values()]
 
     def verwerfen(self, vid):
-        self.liste = [x for x in self.liste if x["id"] != vid]
+        v = next(x for x in self.alle if x["id"] == vid and x["status"] == "offen")
+        v["status"], v["erledigt"] = "verworfen", _jetzt()
+        self._protokollieren({"zeit": _jetzt(True), "vorschlag": vid, "aktion": "verworfen"})
+        self._speichern()
+
+    def wiederherstellen(self, vid):
+        """Verworfenen Vorschlag wieder in die offene Liste holen."""
+        v = next(x for x in self.alle if x["id"] == vid and x["status"] == "verworfen")
+        v["status"] = "offen"
+        v.pop("erledigt", None)
+        self._protokollieren({"zeit": _jetzt(True), "vorschlag": vid, "aktion": "wiederhergestellt"})
+        self._speichern()
+
+    def zurueckholen(self, db, vid):
+        """
+        Übernommenen Vorschlag rückgängig machen, auch nach einem Neustart von Gramps: nur wenn jedes betroffene
+        Objekt noch genau so ist wie direkt nach dem Übernehmen; sonst Konflikt, nichts wird geschrieben.
+        """
+        v = next(x for x in self.alle if x["id"] == vid and x["status"] == "uebernommen")
+        eintrag = next((e for e in reversed(self.protokoll_eintraege(vid)) if e["aktion"] == "uebernommen"), None)
+        if eintrag is None:
+            raise Abgelehnt(_("No log entry for this proposal"))
+        for o in eintrag["objekte"]:
+            obj = _holen(db, o["klasse"], o["handle"])
+            if obj is None or not gleich(_ohne_change(object_to_dict(obj)), _ohne_change(o["nachher"])):
+                raise Abgelehnt(_("Changed in Gramps since it was accepted; not reverted to avoid losing that change"))
+        with DbTxn(f"gwAnd: {_('Revert')} {v['titel']}"[:200], db) as trans:
+            for o in reversed(eintrag["objekte"]):
+                if o["vorher"] is None:
+                    getattr(db, f"remove_{o['klasse'].lower()}")(o["handle"], trans)
+                else:
+                    getattr(db, f"commit_{o['klasse'].lower()}")(data_to_object(o["vorher"]), trans)
+        self._protokollieren({"zeit": _jetzt(True), "vorschlag": vid, "aktion": "zurueckgeholt",
+                              "objekte": [{"klasse": o["klasse"], "handle": o["handle"]} for o in eintrag["objekte"]]})
+        v["status"], v["erledigt"] = "zurueckgeholt", _jetzt()
         self._speichern()

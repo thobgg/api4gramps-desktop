@@ -103,6 +103,13 @@ class MobileAccessGramplet(Gramplet):
         self.listbox = Gtk.ListBox()
         self.listbox.set_selection_mode(Gtk.SelectionMode.NONE)
         box.pack_start(self.listbox, False, False, 0)
+        # Verlauf: übernommene, verworfene und zurückgeholte Vorschläge; nichts verschwindet stillschweigend
+        self.verlauf = Gtk.Expander(label=_("History"))
+        self.verlaufbox = Gtk.ListBox()
+        self.verlaufbox.set_selection_mode(Gtk.SelectionMode.NONE)
+        self.verlauf.add(self.verlaufbox)
+        self.verlauf.connect("notify::expanded", lambda *a: GLib.idle_add(self.platz_anpassen))
+        box.pack_start(self.verlauf, False, False, 0)
         self.meldung = Gtk.Label(label="", xalign=0)
         self.meldung.set_line_wrap(True)
         box.pack_start(self.meldung, False, False, 0)
@@ -231,8 +238,9 @@ class MobileAccessGramplet(Gramplet):
             return
         self.code = secrets.token_urlsafe(12)
         self.code_fuer_test()
-        self.vorschlaege = Vorschlaege(os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                                                    f"vorschlaege-{db.get_dbid()}.json"))
+        # Ablage im Datenordner von Gramps je Stammbaum; Vorschläge der Fassung 0.1.0 lagen im Plugin-Ordner
+        self.vorschlaege = Vorschlaege(db.get_dbid(), alt_datei=os.path.join(
+            os.path.dirname(os.path.abspath(__file__)), f"vorschlaege-{db.get_dbid()}.json"))
         self.vorschlaege.beobachter.append(self.liste_neu)
         self.liste_neu()
         self.dienst = Dienst(db, self.code, db.get_dbname(), self.vorschlaege)
@@ -275,33 +283,81 @@ class MobileAccessGramplet(Gramplet):
 
     # ── Vorschlagsliste ─────────────────────────────────────────────────
     def liste_neu(self):
-        for kind in self.listbox.get_children():
-            self.listbox.remove(kind)
-        for v in (self.vorschlaege.liste if self.vorschlaege else []):
+        for liste in (self.listbox, self.verlaufbox):
+            for kind in liste.get_children():
+                liste.remove(kind)
+        v_alle = self.vorschlaege
+        db = self.dbstate.db
+        for v in (v_alle.liste if v_alle else []):
+            grund = v_alle.pruefen(db, v) if db and db.is_open() else None
             zeile = Gtk.Box(spacing=6)
-            text = Gtk.Label(label=f"{v['zeit']}  {Vorschlaege.beschreibung(v)}", xalign=0)
-            text.set_line_wrap(True)
+            links = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+            kopf = Gtk.Label(xalign=0)
+            kopf.set_markup("<b>%s</b>  %s" % (GLib.markup_escape_text(v["titel"]), v["zeit"]))
+            links.pack_start(kopf, False, False, 0)
+            for z in Vorschlaege.zeilen(v):
+                text = Gtk.Label(label=z, xalign=0)
+                text.set_line_wrap(True)
+                links.pack_start(text, False, False, 0)
+            if grund:
+                warn = Gtk.Label(xalign=0)
+                warn.set_line_wrap(True)
+                warn.set_markup("<b>%s</b>" % GLib.markup_escape_text(grund))
+                links.pack_start(warn, False, False, 0)
             ja = Gtk.Button(label=_("Accept"))
+            ja.set_sensitive(grund is None)
             ja.connect("clicked", self.uebernehmen, v["id"])
             nein = Gtk.Button(label=_("Discard"))
             nein.connect("clicked", self.verwerfen, v["id"])
-            zeile.pack_start(text, True, True, 0)
+            for k in (ja, nein):
+                k.set_valign(Gtk.Align.START)
+            zeile.pack_start(links, True, True, 0)
             zeile.pack_start(ja, False, False, 0)
             zeile.pack_start(nein, False, False, 0)
             self.listbox.add(zeile)
+        status_text = {"uebernommen": _("accepted"), "verworfen": _("discarded"), "zurueckgeholt": _("reverted")}
+        for v in reversed((v_alle.verlauf if v_alle else [])[-20:]):
+            zeile = Gtk.Box(spacing=6)
+            text = Gtk.Label(label=f"{v.get('erledigt', '')}  {status_text.get(v['status'], v['status'])}: "
+                                   f"{Vorschlaege.beschreibung(v)}", xalign=0)
+            text.set_line_wrap(True)
+            zeile.pack_start(text, True, True, 0)
+            if v["status"] == "uebernommen":
+                k = Gtk.Button(label=_("Revert"))
+                k.connect("clicked", self.zurueckholen, v["id"])
+                zeile.pack_start(k, False, False, 0)
+            elif v["status"] == "verworfen":
+                k = Gtk.Button(label=_("Restore"))
+                k.connect("clicked", self.wiederherstellen, v["id"])
+                zeile.pack_start(k, False, False, 0)
+            self.verlaufbox.add(zeile)
         self.listbox.show_all()
+        self.verlaufbox.show_all()
         GLib.idle_add(self.platz_anpassen)
 
-    def uebernehmen(self, _knopf, vid):
+    def _ausfuehren(self, tun, erfolg):
         try:
-            gid = self.vorschlaege.uebernehmen(self.dbstate.db, vid)
-            self.meldung.set_text(_("Accepted as {id}. To revert: Edit › Undo.").format(id=gid))
+            ergebnis = tun()
+            self.meldung.set_text(erfolg(ergebnis))
         except Abgelehnt as e:
-            self.meldung.set_text(_("Not accepted: {reason}").format(reason=e))
+            self.meldung.set_text(_("Not done: {reason}").format(reason=e))
+        self.liste_neu()
+
+    def uebernehmen(self, _knopf, vid):
+        self._ausfuehren(lambda: self.vorschlaege.uebernehmen(self.dbstate.db, vid),
+                         lambda ids: _("Accepted{ids}. To revert: Edit › Undo or History › Revert.").format(
+                             ids=(" (" + ", ".join(ids) + ")") if ids else ""))
 
     def verwerfen(self, _knopf, vid):
-        self.vorschlaege.verwerfen(vid)
-        self.meldung.set_text(_("Proposal discarded."))
+        self._ausfuehren(lambda: self.vorschlaege.verwerfen(vid),
+                         lambda _r: _("Proposal discarded. It stays in the history and can be restored."))
+
+    def wiederherstellen(self, _knopf, vid):
+        self._ausfuehren(lambda: self.vorschlaege.wiederherstellen(vid), lambda _r: _("Proposal restored."))
+
+    def zurueckholen(self, _knopf, vid):
+        self._ausfuehren(lambda: self.vorschlaege.zurueckholen(self.dbstate.db, vid),
+                         lambda _r: _("Reverted. The previous state is back in the family tree."))
 
     def stoppen(self):
         if self.server:
