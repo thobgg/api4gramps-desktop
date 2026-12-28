@@ -350,6 +350,11 @@ class Dienst:
             if q.get("extend"):
                 d["extended"] = person_erweitert(db, person)
             return 200, d, {}
+        m = re.fullmatch(r"/api/events/([0-9a-f]+)/", p)
+        if m and methode == "GET":
+            if not db.has_event_handle(m.group(1)):
+                raise Fehler(404, "Not found")
+            return 200, roh(db.get_event_from_handle(m.group(1))), {}
         if self.vorschlaege is not None and methode in ("POST", "PUT"):
             try:
                 if p == "/api/objects/" and methode == "POST":

@@ -19,9 +19,12 @@ gwAnd 1.5 or later (not yet released); with older versions you log in by hand.
   question. By hand, use the address shown, the user name `gwand` and the code as password. The code is valid for
   one login, then Gramps shows a new one.
 - gwAnd reads people, life events, families and anniversaries from the open family tree.
-- Writing works only as a proposal: a new event from gwAnd appears in a list in the gramplet. Only "Accept" writes
-  it to the family tree, in one step that Edit › Undo reverts. The event is sorted in by date.
-- Other changes (deleting, renaming, adding people) are refused with a reason.
+- Writing works only as a proposal: a change from gwAnd appears in a list in the gramplet, with the old and the new
+  value. Only "Accept" writes it to the family tree, in one step that Edit › Undo reverts.
+- Possible so far: changes to one person and to events that concern only that person. That is name and gender,
+  adding, changing and reordering events, and the age at an event. A new event is sorted in by date.
+- Other changes (families, events shared with others, deleting, new people, places, sources, photos) are refused
+  with a reason.
 
 Gramps Desktop stays the only program that opens the family tree. All access goes through the connection Gramps
 already has open.
@@ -52,7 +55,6 @@ already has open.
 - After restarting Gramps, gwAnd has to connect again.
 - Photos, search, place and source pages are still missing.
 - The gramplet is available in English and German.
-- The QR code needs the Python package `qrcode`. Without it, the gramplet shows only address and code.
 
 ## Installing for testing
 

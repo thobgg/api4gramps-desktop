@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Mobile Access\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 15:58+0100\n"
+"POT-Creation-Date: 2026-12-28 16:17+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -92,7 +92,7 @@ msgstr "verworfen"
 msgid "reverted"
 msgstr "zurückgeholt"
 
-#: mobileaccess.py:327 vorschlaege.py:415
+#: mobileaccess.py:327 vorschlaege.py:522
 msgid "Revert"
 msgstr "Zurückholen"
 
@@ -130,95 +130,161 @@ msgstr "Gramps antwortet nicht"
 msgid "This filter is not supported yet"
 msgstr "Dieser Filter wird noch nicht unterstützt"
 
-#: webapi.py:367
+#: webapi.py:372
 msgid "With Gramps Desktop, gwAnd cannot propose this yet"
 msgstr "Mit Gramps Desktop kann gwAnd das noch nicht vorschlagen"
 
-#: webapi.py:368
+#: webapi.py:373
 #, python-brace-format
 msgid "Not implemented yet: {request}"
 msgstr "Noch nicht umgesetzt: {request}"
 
-#: vorschlaege.py:191
+#: vorschlaege.py:198
 #, python-brace-format
 msgid "With Gramps Desktop, gwAnd can only propose events so far, not {kind}"
 msgstr "Mit Gramps Desktop kann gwAnd bisher nur Ereignisse vorschlagen, nicht {kind}"
 
-#: vorschlaege.py:202
+#: vorschlaege.py:209
 msgid "Object not found"
 msgstr "Datensatz nicht gefunden"
 
-#: vorschlaege.py:204
+#: vorschlaege.py:211
 msgid "This record was changed in Gramps in the meantime. Please reload and try again."
 msgstr "Dieser Datensatz wurde inzwischen in Gramps geändert. Bitte neu laden und noch einmal versuchen."
 
-#: vorschlaege.py:207 vorschlaege.py:330
+#: vorschlaege.py:214 vorschlaege.py:430
 msgid "This record cannot be changed from gwAnd safely"
 msgstr "Dieser Datensatz lässt sich von gwAnd aus nicht sicher ändern"
 
-#: vorschlaege.py:221
-msgid "With Gramps Desktop only adding works: this change is not supported"
-msgstr "Mit Gramps Desktop geht nur Hinzufügen: Diese Änderung wird nicht unterstützt"
+#: vorschlaege.py:235
+#, python-brace-format
+msgid "This change is not possible with Gramps Desktop yet ({field})"
+msgstr "Diese Änderung geht mit Gramps Desktop noch nicht ({field})"
 
-#: vorschlaege.py:225
-msgid "A proposal for this record is still waiting in Gramps. Accept or discard it first."
-msgstr "Zu diesem Datensatz wartet in Gramps noch ein Vorschlag. Erst übernehmen oder verwerfen."
+#: vorschlaege.py:244 vorschlaege.py:424 vorschlaege.py:437
+msgid "The place of the proposal is missing in the tree"
+msgstr "Der Ort des Vorschlags fehlt im Baum"
 
-#: vorschlaege.py:234 vorschlaege.py:338
+#: vorschlaege.py:247
+#, python-brace-format
+msgid "A proposal for this record is still waiting in Gramps ({field}). Accept or discard it first."
+msgstr "Zu diesem Datensatz wartet in Gramps noch ein Vorschlag ({field}). Erst übernehmen oder verwerfen."
+
+#: vorschlaege.py:261 vorschlaege.py:445
 msgid "The event to be linked is missing"
 msgstr "Das zu verknüpfende Ereignis fehlt"
 
-#: vorschlaege.py:271
+#: vorschlaege.py:312
+msgid "This event concerns more than one person or a family; that is not possible with Gramps Desktop yet"
+msgstr "Dieses Ereignis betrifft mehr als eine Person oder eine Familie; das geht mit Gramps Desktop noch nicht"
+
+#: vorschlaege.py:323
+msgid "Name"
+msgstr "Name"
+
+#: vorschlaege.py:323
+msgid "Gender"
+msgstr "Geschlecht"
+
+#: vorschlaege.py:323
+msgid "Type"
+msgstr "Art"
+
+#: vorschlaege.py:323
+msgid "Date"
+msgstr "Datum"
+
+#: vorschlaege.py:324
+msgid "Place"
+msgstr "Ort"
+
+#: vorschlaege.py:324
+msgid "Description"
+msgstr "Beschreibung"
+
+#: vorschlaege.py:324
+msgid "Events"
+msgstr "Ereignisse"
+
+#: vorschlaege.py:325
+msgid "Birth"
+msgstr "Geburt"
+
+#: vorschlaege.py:325
+msgid "Death"
+msgstr "Tod"
+
+#: vorschlaege.py:334
+msgid "female"
+msgstr "weiblich"
+
+#: vorschlaege.py:334
+msgid "male"
+msgstr "männlich"
+
+#: vorschlaege.py:334
+msgid "unknown"
+msgstr "unbekannt"
+
+#: vorschlaege.py:339 vorschlaege.py:370
 msgid "without date"
 msgstr "ohne Datum"
 
-#: vorschlaege.py:287
+#: vorschlaege.py:341
+msgid "empty"
+msgstr "leer"
+
+#: vorschlaege.py:344
+msgid "no place"
+msgstr "kein Ort"
+
+#: vorschlaege.py:355
+msgid "Age"
+msgstr "Alter"
+
+#: vorschlaege.py:386
 #, python-brace-format
 msgid "New event: {event}"
 msgstr "Neues Ereignis: {event}"
 
-#: vorschlaege.py:289
+#: vorschlaege.py:388
 msgid "Link existing event"
 msgstr "Vorhandenes Ereignis verknüpfen"
 
-#: vorschlaege.py:291
+#: vorschlaege.py:390
 #, python-brace-format
 msgid "{field}: {count} added"
 msgstr "{field}: {count} hinzugefügt"
 
-#: vorschlaege.py:293
+#: vorschlaege.py:392
 #, python-brace-format
 msgid "{field}: {old} → {new}"
 msgstr "{field}: {old} → {new}"
 
-#: vorschlaege.py:307
+#: vorschlaege.py:407
 #, python-brace-format
 msgid "{name} is open in an edit window in Gramps. Close it first, otherwise saving it would overwrite the change."
 msgstr "{name} ist in Gramps in einem Bearbeitungsfenster geöffnet. Erst schließen, sonst würde dessen Speichern die Änderung überschreiben."
 
-#: vorschlaege.py:321
+#: vorschlaege.py:421
 msgid "The record already exists in the tree (already accepted?)"
 msgstr "Der Datensatz ist schon im Stammbaum (bereits übernommen?)"
 
-#: vorschlaege.py:324
-msgid "The place of the proposal is missing in the tree"
-msgstr "Der Ort des Vorschlags fehlt im Baum"
-
-#: vorschlaege.py:327
+#: vorschlaege.py:427
 #, python-brace-format
 msgid "{name} no longer exists in the tree"
 msgstr "{name} gibt es im Stammbaum nicht mehr"
 
-#: vorschlaege.py:333
+#: vorschlaege.py:440
 #, python-brace-format
 msgid "Changed in Gramps in the meantime ({field}); not accepted to avoid overwriting it"
 msgstr "Inzwischen in Gramps geändert ({field}); nicht übernommen, damit nichts überschrieben wird"
 
-#: vorschlaege.py:407
+#: vorschlaege.py:514
 msgid "No log entry for this proposal"
 msgstr "Zu diesem Vorschlag gibt es keinen Protokolleintrag"
 
-#: vorschlaege.py:414
+#: vorschlaege.py:521
 msgid "Changed in Gramps since it was accepted; not reverted to avoid losing that change"
 msgstr "Seit dem Übernehmen in Gramps geändert; nicht zurückgeholt, damit diese Änderung nicht verloren geht"
 

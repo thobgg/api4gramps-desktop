@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 15:58+0100\n"
+"POT-Creation-Date: 2026-12-28 16:17+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -103,7 +103,7 @@ msgstr ""
 msgid "reverted"
 msgstr ""
 
-#: mobileaccess.py:327 vorschlaege.py:415
+#: mobileaccess.py:327 vorschlaege.py:522
 msgid "Revert"
 msgstr ""
 
@@ -141,103 +141,171 @@ msgstr ""
 msgid "This filter is not supported yet"
 msgstr ""
 
-#: webapi.py:367
+#: webapi.py:372
 msgid "With Gramps Desktop, gwAnd cannot propose this yet"
 msgstr ""
 
-#: webapi.py:368
+#: webapi.py:373
 #, python-brace-format
 msgid "Not implemented yet: {request}"
 msgstr ""
 
-#: vorschlaege.py:191
+#: vorschlaege.py:198
 #, python-brace-format
 msgid "With Gramps Desktop, gwAnd can only propose events so far, not {kind}"
 msgstr ""
 
-#: vorschlaege.py:202
+#: vorschlaege.py:209
 msgid "Object not found"
 msgstr ""
 
-#: vorschlaege.py:204
+#: vorschlaege.py:211
 msgid ""
 "This record was changed in Gramps in the meantime. Please reload and try "
 "again."
 msgstr ""
 
-#: vorschlaege.py:207 vorschlaege.py:330
+#: vorschlaege.py:214 vorschlaege.py:430
 msgid "This record cannot be changed from gwAnd safely"
 msgstr ""
 
-#: vorschlaege.py:221
-msgid "With Gramps Desktop only adding works: this change is not supported"
+#: vorschlaege.py:235
+#, python-brace-format
+msgid "This change is not possible with Gramps Desktop yet ({field})"
 msgstr ""
 
-#: vorschlaege.py:225
+#: vorschlaege.py:244 vorschlaege.py:424 vorschlaege.py:437
+msgid "The place of the proposal is missing in the tree"
+msgstr ""
+
+#: vorschlaege.py:247
+#, python-brace-format
 msgid ""
-"A proposal for this record is still waiting in Gramps. Accept or discard it "
-"first."
+"A proposal for this record is still waiting in Gramps ({field}). Accept or "
+"discard it first."
 msgstr ""
 
-#: vorschlaege.py:234 vorschlaege.py:338
+#: vorschlaege.py:261 vorschlaege.py:445
 msgid "The event to be linked is missing"
 msgstr ""
 
-#: vorschlaege.py:271
+#: vorschlaege.py:312
+msgid ""
+"This event concerns more than one person or a family; that is not possible "
+"with Gramps Desktop yet"
+msgstr ""
+
+#: vorschlaege.py:323
+msgid "Name"
+msgstr ""
+
+#: vorschlaege.py:323
+msgid "Gender"
+msgstr ""
+
+#: vorschlaege.py:323
+msgid "Type"
+msgstr ""
+
+#: vorschlaege.py:323
+msgid "Date"
+msgstr ""
+
+#: vorschlaege.py:324
+msgid "Place"
+msgstr ""
+
+#: vorschlaege.py:324
+msgid "Description"
+msgstr ""
+
+#: vorschlaege.py:324
+msgid "Events"
+msgstr ""
+
+#: vorschlaege.py:325
+msgid "Birth"
+msgstr ""
+
+#: vorschlaege.py:325
+msgid "Death"
+msgstr ""
+
+#: vorschlaege.py:334
+msgid "female"
+msgstr ""
+
+#: vorschlaege.py:334
+msgid "male"
+msgstr ""
+
+#: vorschlaege.py:334
+msgid "unknown"
+msgstr ""
+
+#: vorschlaege.py:339 vorschlaege.py:370
 msgid "without date"
 msgstr ""
 
-#: vorschlaege.py:287
+#: vorschlaege.py:341
+msgid "empty"
+msgstr ""
+
+#: vorschlaege.py:344
+msgid "no place"
+msgstr ""
+
+#: vorschlaege.py:355
+msgid "Age"
+msgstr ""
+
+#: vorschlaege.py:386
 #, python-brace-format
 msgid "New event: {event}"
 msgstr ""
 
-#: vorschlaege.py:289
+#: vorschlaege.py:388
 msgid "Link existing event"
 msgstr ""
 
-#: vorschlaege.py:291
+#: vorschlaege.py:390
 #, python-brace-format
 msgid "{field}: {count} added"
 msgstr ""
 
-#: vorschlaege.py:293
+#: vorschlaege.py:392
 #, python-brace-format
 msgid "{field}: {old} → {new}"
 msgstr ""
 
-#: vorschlaege.py:307
+#: vorschlaege.py:407
 #, python-brace-format
 msgid ""
 "{name} is open in an edit window in Gramps. Close it first, otherwise saving "
 "it would overwrite the change."
 msgstr ""
 
-#: vorschlaege.py:321
+#: vorschlaege.py:421
 msgid "The record already exists in the tree (already accepted?)"
 msgstr ""
 
-#: vorschlaege.py:324
-msgid "The place of the proposal is missing in the tree"
-msgstr ""
-
-#: vorschlaege.py:327
+#: vorschlaege.py:427
 #, python-brace-format
 msgid "{name} no longer exists in the tree"
 msgstr ""
 
-#: vorschlaege.py:333
+#: vorschlaege.py:440
 #, python-brace-format
 msgid ""
 "Changed in Gramps in the meantime ({field}); not accepted to avoid "
 "overwriting it"
 msgstr ""
 
-#: vorschlaege.py:407
+#: vorschlaege.py:514
 msgid "No log entry for this proposal"
 msgstr ""
 
-#: vorschlaege.py:414
+#: vorschlaege.py:521
 msgid ""
 "Changed in Gramps since it was accepted; not reverted to avoid losing that "
 "change"

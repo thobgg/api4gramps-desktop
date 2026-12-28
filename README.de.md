@@ -19,10 +19,14 @@ QR-Code braucht gwAnd ab Version 1.5 (noch nicht erschienen); mit älteren Versi
   Rückfrage bestätigen. Von Hand geht es mit der angezeigten Adresse, dem Benutzernamen `gwand` und dem Code als
   Passwort. Der Code gilt für eine Anmeldung, danach zeigt Gramps einen neuen.
 - gwAnd liest Personen, Lebenslauf, Familie und Jahrestage aus dem geöffneten Stammbaum.
-- Schreiben geht nur als Vorschlag: Ein neues Ereignis aus gwAnd erscheint im Gramplet in einer Liste.
-  Erst „Übernehmen“ schreibt es in den Stammbaum, in einem Schritt, den Bearbeiten › Rückgängig zurücknimmt.
-  Das Ereignis wird nach Datum einsortiert.
-- Andere Änderungen (löschen, Namen ändern, Personen anlegen) lehnt die Erweiterung mit Begründung ab.
+- Schreiben geht nur als Vorschlag: Eine Änderung aus gwAnd erscheint im Gramplet in einer Liste, mit altem und
+  neuem Wert. Erst „Übernehmen“ schreibt sie in den Stammbaum, in einem Schritt, den Bearbeiten › Rückgängig
+  zurücknimmt.
+- Bisher möglich: Änderungen an einer Person und an Ereignissen, die nur sie betreffen. Das sind Name und
+  Geschlecht, Ereignisse anlegen, ändern und verschieben sowie das Alter bei einem Ereignis. Ein neues Ereignis wird
+  nach Datum einsortiert.
+- Andere Änderungen (Familien, mit anderen geteilte Ereignisse, löschen, neue Personen, Orte, Quellen, Fotos) lehnt
+  die Erweiterung mit Begründung ab.
 
 Gramps Desktop bleibt das einzige Programm, das den Stammbaum öffnet. Alle Zugriffe laufen über die Verbindung,
 die Gramps ohnehin offen hat.
@@ -56,7 +60,6 @@ die Gramps ohnehin offen hat.
 - Nach einem Neustart von Gramps muss man gwAnd neu verbinden.
 - Fotos, Suche, Orts- und Quellenseiten fehlen noch.
 - Das Gramplet gibt es auf Englisch und Deutsch.
-- Der QR-Code braucht das Python-Paket `qrcode`. Fehlt es, zeigt das Gramplet nur Adresse und Code.
 
 ## Einrichten zum Ausprobieren
 

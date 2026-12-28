@@ -31,7 +31,14 @@ from rueckweg import gleich, schema_von, vollstaendig_umkehrbar, zurueck
 from uebersetzung import _
 
 # Was gwAnd derzeit vorschlagen darf: Klasse -> Feld -> erlaubte Arten. Alles andere lehnt das Gramplet ab.
-ERLAUBT = {"Person": {"event_ref_list": {"anhaengen"}}}
+# Stufe 1: Änderungen an EINER Person und an Ereignissen, die nur sie betreffen (Name, Geschlecht, Ereignisse
+# anlegen, ändern, verschieben, Alter am Verweis). Familien, geteilte Ereignisse, Löschen: später.
+ERLAUBT = {
+    "Person": {"event_ref_list": {"anhaengen", "setzen"}, "birth_ref_index": {"setzen"},
+               "death_ref_index": {"setzen"}, "primary_name": {"setzen"}, "gender": {"setzen"}},
+    "Event": {"type": {"setzen"}, "date": {"setzen"}, "place": {"setzen"}, "description": {"setzen"}},
+}
+UNSICHTBAR = {"birth_ref_index", "death_ref_index"}  # ergeben sich aus der Liste der Ereignisse
 NEU_ERLAUBT = {"Event"}
 ART_ZU_KLASSE = {"people": "Person", "events": "Event", "families": "Family"}
 NUR_LESEN = {"change", "handle", "profile", "extended", "backlinks"}
@@ -207,8 +214,15 @@ class Vorschlaege:
             raise Abgelehnt(_("This record cannot be changed from gwAnd safely"))
         schema = schema_von(klasse)["properties"]
         felder = {}
+        def gleichwertig(k, a, b):
+            # in Gramps-Form vergleichen: gwAnd schickt etwa ein Datum ohne "year" und mit sortval 0 oder eine Art
+            # als {value, string} statt als Text; das ist keine Änderung
+            try:
+                return gleich(zurueck(a, schema[k]), zurueck(b, schema[k]))
+            except Exception:
+                return gleich(a, b)
         for k, wert in neu.items():
-            if k in NUR_LESEN or k not in schema or gleich(wert, heute.get(k)):
+            if k in NUR_LESEN or k not in schema or gleichwertig(k, wert, heute.get(k)):
                 continue
             alt = heute.get(k)
             if isinstance(alt, list) and isinstance(wert, list) and len(wert) > len(alt) and gleich(wert[:len(alt)], alt):
@@ -218,11 +232,24 @@ class Vorschlaege:
         self._abgeleitete_weglassen(felder)
         for k, f in felder.items():
             if f["art"] not in ERLAUBT.get(klasse, {}).get(k, set()):
-                raise Abgelehnt(_("With Gramps Desktop only adding works: this change is not supported"))
+                raise Abgelehnt(_("This change is not possible with Gramps Desktop yet ({field})").format(
+                    field=self.feldname(k)))
         if not felder:
             return
-        if any(f["art"] == "setzen" for f in felder.values()) and self._offen_fuer(handle):
-            raise Konflikt(_("A proposal for this record is still waiting in Gramps. Accept or discard it first."))
+        if klasse == "Event":
+            grund = self._ereignis_nur_eine_person(db, handle)
+            if grund:
+                raise Abgelehnt(grund)
+            if "place" in felder and felder["place"]["neu"] and _holen(db, "Place", felder["place"]["neu"]) is None:
+                raise Abgelehnt(_("The place of the proposal is missing in the tree"))
+        ueberschneidung = self._ueberschneidung(handle, felder)
+        if ueberschneidung:
+            raise Konflikt(_("A proposal for this record is still waiting in Gramps ({field}). Accept or discard it "
+                             "first.").format(field=self.feldname(ueberschneidung)))
+        for k, f in felder.items():
+            if f["art"] == "setzen":
+                f["alt_text"] = self.feld_text(db, k, f["alt"])
+                f["neu_text"] = self.feld_text(db, k, f["neu"])
         objekte = []
         for k, f in felder.items():
             if f["art"] == "anhaengen" and k == "event_ref_list":
@@ -232,8 +259,11 @@ class Vorschlaege:
                                         "daten": self.offen_objekte[r["ref"]]})
                     elif _holen(db, "Event", r["ref"]) is None:
                         raise Abgelehnt(_("The event to be linked is missing"))
-        name = namen.display(obj) if klasse == "Person" else obj.gramps_id
-        objekte.append({"klasse": klasse, "handle": handle, "neu": False, "name": name, "felder": felder})
+        name = namen.display(obj) if klasse == "Person" else self._ereignis_titel(db, obj)
+        eintrag = {"klasse": klasse, "handle": handle, "neu": False, "name": name, "felder": felder}
+        if klasse == "Event":  # ein offenes Personenfenster speichert auch dessen Ereignisse
+            eintrag["person"] = self._bezuege(db, handle)[0][1]
+        objekte.append(eintrag)
         v = {"id": uuid.uuid4().hex, "zeit": _jetzt(), "status": "offen", "titel": name, "objekte": objekte}
         self.alle.append(v)
         self._speichern()  # erst danach antwortet das Gramplet gwAnd
@@ -256,8 +286,77 @@ class Vorschlaege:
             if f and f["art"] == "setzen" and f["alt"] == -1 and isinstance(f["neu"], int) and f["neu"] >= 0:
                 del felder[k]
 
-    def _offen_fuer(self, handle):
-        return any(o["handle"] == handle for v in self.liste for o in v["objekte"])
+    def _ueberschneidung(self, handle, felder):
+        """
+        Feld, das schon ein wartender Vorschlag für denselben Datensatz ändert, sonst None. Zwei Vorschläge, die nur
+        anhängen, vertragen sich; sonst würde der zweite beim Übernehmen ohnehin als Konflikt stehen bleiben.
+        """
+        for v in self.liste:
+            for o in v["objekte"]:
+                if o["handle"] != handle or o["neu"]:
+                    continue
+                for k, f in felder.items():
+                    g = o["felder"].get(k)
+                    if g and not (g["art"] == f["art"] == "anhaengen"):
+                        return k
+        return None
+
+    @staticmethod
+    def _bezuege(db, handle):
+        return list(db.find_backlink_handles(handle))
+
+    def _ereignis_nur_eine_person(self, db, handle):
+        """Ein Ereignis darf nur geändert werden, wenn genau eine Person darauf verweist (kein Familienereignis)."""
+        bezuege = self._bezuege(db, handle)
+        if len(bezuege) != 1 or bezuege[0][0] != "Person":
+            return _("This event concerns more than one person or a family; that is not possible with Gramps Desktop "
+                     "yet")
+        return None
+
+    def _ereignis_titel(self, db, ev):
+        bezuege = self._bezuege(db, ev.handle)
+        person = _holen(db, "Person", bezuege[0][1]) if bezuege and bezuege[0][0] == "Person" else None
+        return f"{namen.display(person)}: {ev.get_type()}" if person else f"{ev.get_type()} {ev.gramps_id}"
+
+    @staticmethod
+    def feldname(k):
+        return {"primary_name": _("Name"), "gender": _("Gender"), "type": _("Type"), "date": _("Date"),
+                "place": _("Place"), "description": _("Description"), "event_ref_list": _("Events"),
+                "birth_ref_index": _("Birth"), "death_ref_index": _("Death")}.get(k, k)
+
+    @staticmethod
+    def feld_text(db, k, wert):
+        """Wert eines Feldes so, wie Gramps ihn anzeigt (beim Anlegen des Vorschlags festgehalten)."""
+        try:
+            if k == "primary_name":
+                return namen.display_name(data_to_object(zurueck(wert, schema_von("Person")["properties"][k])))
+            if k == "gender":
+                return {0: _("female"), 1: _("male"), 2: _("unknown")}.get(wert, str(wert))
+            if k == "type":
+                return str(data_to_object(zurueck(wert, schema_von("Event")["properties"][k])))
+            if k == "date":
+                d = data_to_object(zurueck(wert, schema_von("Event")["properties"][k]))
+                return datumsanzeige.display(d) if not d.is_empty() else _("without date")
+            if k == "description":
+                return wert if wert else _("empty")
+            if k == "place":
+                if not wert:
+                    return _("no place")
+                from gramps.gen.display.place import displayer as orte
+                ort = _holen(db, "Place", wert)
+                return orte.display(db, ort) if ort else wert
+            if k == "event_ref_list":
+                teile = []
+                for r in wert:
+                    ev = _holen(db, "Event", r.get("ref"))
+                    text = str(ev.get_type()) if ev else "?"
+                    alter = [a.get("value") for a in r.get("attribute_list", [])
+                             if a.get("type") in ("Age", {"_class": "AttributeType", "value": 10, "string": ""})]
+                    teile.append(text + (f" ({_('Age')} {alter[0]})" if alter else ""))
+                return ", ".join(teile)
+        except Exception:  # Anzeige darf nie das Speichern verhindern
+            pass
+        return json.dumps(wert, ensure_ascii=False)[:120]
 
     # ── Anzeige ───────────────────────────────────────────────────────────
     @staticmethod
@@ -288,11 +387,12 @@ class Vorschlaege:
                         else:
                             aus.append(_("Link existing event"))
                 elif f["art"] == "anhaengen":
-                    aus.append(_("{field}: {count} added").format(field=k, count=len(f["eintraege"])))
-                else:
+                    aus.append(_("{field}: {count} added").format(field=cls.feldname(k), count=len(f["eintraege"])))
+                elif k not in UNSICHTBAR:
                     aus.append(_("{field}: {old} → {new}").format(
-                        field=k, old=json.dumps(f["alt"], ensure_ascii=False)[:80],
-                        new=json.dumps(f["neu"], ensure_ascii=False)[:80]))
+                        field=cls.feldname(k),
+                        old=f.get("alt_text") or json.dumps(f["alt"], ensure_ascii=False)[:80],
+                        new=f.get("neu_text") or json.dumps(f["neu"], ensure_ascii=False)[:80]))
         return aus
 
     @classmethod
@@ -303,7 +403,7 @@ class Vorschlaege:
     def _editor_grund(self, objekte):
         if self.editor_offen:
             for o in objekte:
-                if self.editor_offen(o["handle"]):
+                if self.editor_offen(o["handle"]) or (o.get("person") and self.editor_offen(o["person"])):
                     return _("{name} is open in an edit window in Gramps. Close it first, otherwise saving it would "
                              "overwrite the change.").format(name=o.get("name") or o["handle"])
         return None
@@ -328,6 +428,13 @@ class Vorschlaege:
             heute = _api(obj)
             if not vollstaendig_umkehrbar(obj, heute):
                 return _("This record cannot be changed from gwAnd safely")
+            if o["klasse"] == "Event":
+                grund = self._ereignis_nur_eine_person(db, o["handle"])
+                if grund:
+                    return grund
+                ort = o["felder"].get("place", {}).get("neu")
+                if ort and _holen(db, "Place", ort) is None:
+                    return _("The place of the proposal is missing in the tree")
             for k, f in o["felder"].items():
                 if f["art"] == "setzen" and not gleich(heute.get(k), f["alt"]):
                     return _("Changed in Gramps in the meantime ({field}); not accepted to avoid overwriting it").format(
