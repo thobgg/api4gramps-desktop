@@ -322,9 +322,13 @@ class MobileAccessGramplet(Gramplet):
                 laenge = int(self.headers.get("Content-Length") or 0)
                 rumpf = self.rfile.read(laenge) if laenge else b""
                 status, obj, kopf = gramplet.im_hauptthread(self.command, self.path, dict(self.headers), rumpf)
-                daten = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+                kopf = dict(kopf)
+                if isinstance(obj, (bytes, bytearray)):  # pictures and files
+                    daten, art = bytes(obj), kopf.pop("Content-Type", "application/octet-stream")
+                else:
+                    daten, art = json.dumps(obj, ensure_ascii=False).encode("utf-8"), "application/json"
                 self.send_response(status)
-                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Type", art)
                 self.send_header("Content-Length", str(len(daten)))
                 for k, v in kopf.items():
                     self.send_header(k, v)

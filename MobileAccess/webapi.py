@@ -17,6 +17,7 @@ from gramps.gen.lib.json_utils import object_to_dict
 from gramps.gen.lib import EventType, Person
 from gramps.gen.utils.place import conv_lat_lon
 
+import medien
 from kopplungen import Kopplungen
 from vorschlaege import Abgelehnt, Konflikt
 from uebersetzung import _
@@ -153,21 +154,30 @@ def person_profil_voll(db, person):
     return d
 
 
-def person_erweitert(db, person):
+# extend=<list> like Gramps Web: which entry of "extended" each value fills
+_ERWEITERN = {"citation_list": "citations", "event_ref_list": "events", "family_list": "families",
+              "media_list": "media", "note_list": "notes", "parent_family_list": "parent_families",
+              "person_ref_list": "people", "primary_parent_family": "primary_parent_family", "tag_list": "tags"}
+
+
+def person_erweitert(db, person, extend="all"):
     def liste(get, handles):
         return [roh(get(h)) for h in handles]
     eltern = person.get_parent_family_handle_list()
-    return {
-        "citations": liste(db.get_citation_from_handle, person.get_citation_list()),
-        "events": liste(db.get_event_from_handle, [r.ref for r in person.get_event_ref_list()]),
-        "families": liste(db.get_family_from_handle, person.get_family_handle_list()),
-        "media": liste(db.get_media_from_handle, [r.ref for r in person.get_media_list()]),
-        "notes": liste(db.get_note_from_handle, person.get_note_list()),
-        "parent_families": liste(db.get_family_from_handle, eltern),
-        "people": liste(db.get_person_from_handle, [r.ref for r in person.get_person_ref_list()]),
-        "primary_parent_family": roh(db.get_family_from_handle(eltern[0])) if eltern else {},
-        "tags": liste(db.get_tag_from_handle, person.get_tag_list()),
+    teile = {
+        "citations": lambda: liste(db.get_citation_from_handle, person.get_citation_list()),
+        "events": lambda: liste(db.get_event_from_handle, [r.ref for r in person.get_event_ref_list()]),
+        "families": lambda: liste(db.get_family_from_handle, person.get_family_handle_list()),
+        "media": lambda: liste(db.get_media_from_handle, [r.ref for r in person.get_media_list()]),
+        "notes": lambda: liste(db.get_note_from_handle, person.get_note_list()),
+        "parent_families": lambda: liste(db.get_family_from_handle, eltern),
+        "people": lambda: liste(db.get_person_from_handle, [r.ref for r in person.get_person_ref_list()]),
+        "primary_parent_family": lambda: roh(db.get_family_from_handle(eltern[0])) if eltern else {},
+        "tags": lambda: liste(db.get_tag_from_handle, person.get_tag_list()),
     }
+    gewuenscht = extend.split(",")
+    namen_ = teile if "all" in gewuenscht else [_ERWEITERN[w] for w in gewuenscht if w in _ERWEITERN]
+    return {n: teile[n]() for n in namen_}
 
 
 # ── Lebenslauf (eigene, vereinfachte Fassung: eigene Ereignisse, Familienereignisse, Partner und Kinder) ──
@@ -231,13 +241,55 @@ def lebenslauf(db, person):
 
 # ── Listen ─────────────────────────────────────────────────────────────────
 
-def _handles_aus_regeln(regeln):
-    """Versteht nur die Regel, die gwAnd zum Nachladen benutzt: MatchesQuery 'handle in [...]'."""
-    r = json.loads(regeln)
-    for regel in r.get("rules", []):
-        if regel.get("name") == "MatchesQuery":
-            return re.findall(r'"([0-9a-f]+)"', regel["values"][0])
-    raise Fehler(400, _("This filter is not supported yet"))
+def _personenregel(name):
+    """Filter rule of Gramps itself by class name, as Gramps Web does (gramps_webapi/api/resources/filters.py)."""
+    import gramps.gen.filters.rules.person as regeln
+    from gramps.gen.filters.rules import Rule
+    cls = getattr(regeln, name or "", None)
+    if isinstance(cls, type) and issubclass(cls, Rule) and getattr(cls, "name", None):
+        return cls
+    raise Fehler(400, _("This filter is not supported yet") + f": {name}")
+
+
+def personen_nach_regeln(db, regeln):
+    """
+    Flat filter like Gramps Web: {"function": "and|or|one", "invert": bool, "rules": [{"name", "values", "regex"}]}.
+    Rules are the person rules of Gramps (e.g. IsLessThanNthGenerationAncestorOf, SearchName); MatchesQuery only in
+    the form gwAnd uses for reloading: 'handle in [...]'.
+    """
+    from gramps.gen.filters import GenericFilterFactory
+    try:
+        r = json.loads(regeln)
+    except ValueError:
+        raise Fehler(400, "Invalid rules")
+    liste = r.get("rules", [])
+    if len(liste) == 1 and liste[0].get("name") == "MatchesQuery" and not r.get("invert"):
+        return [h for h in re.findall(r'"([0-9a-f]+)"', liste[0]["values"][0]) if db.has_person_handle(h)]
+    alle = list(db.iter_person_handles())
+    mengen = []
+    for regel in liste:
+        if "name" not in regel:
+            raise Fehler(400, _("This filter is not supported yet"))
+        if regel["name"] == "MatchesQuery":
+            mengen.append(set(re.findall(r'"([0-9a-f]+)"', (regel.get("values") or [""])[0])))
+            continue
+        cls = _personenregel(regel["name"])
+        werte = [str(v) for v in regel.get("values", [])][: len(cls.labels)]
+        filt = GenericFilterFactory("Person")()
+        filt.add_rule(cls(werte, use_regex=bool(regel.get("regex", False))))
+        mengen.append(set(filt.apply(db, id_list=alle)))
+    funktion = r.get("function", "and")
+    if not mengen:
+        treffer = set(alle)
+    elif funktion == "or":
+        treffer = set().union(*mengen)
+    elif funktion == "one":
+        treffer = {h for h in alle if sum(h in m for m in mengen) == 1}
+    else:
+        treffer = set(alle).intersection(*mengen)
+    if r.get("invert"):
+        treffer = set(alle) - treffer
+    return [h for h in alle if h in treffer]
 
 
 def _schluessel(d, keys):
@@ -249,7 +301,7 @@ def _schluessel(d, keys):
 
 def personen_liste(db, q):
     if "rules" in q:
-        personen = [db.get_person_from_handle(h) for h in _handles_aus_regeln(q["rules"]) if db.has_person_handle(h)]
+        personen = [db.get_person_from_handle(h) for h in personen_nach_regeln(db, q["rules"])]
     else:
         personen = list(db.iter_people())
     sortierung = q.get("sort", "")
@@ -265,8 +317,53 @@ def personen_liste(db, q):
         d = roh(p)
         if q.get("profile"):
             d["profile"] = person_profil_kurz(db, p)
+        if q.get("extend"):
+            d["extended"] = person_erweitert(db, p, q["extend"])
         aus.append(_schluessel(d, q.get("keys")))
     return aus, gesamt
+
+
+def familien_liste(db, q):
+    """Families by handle (MatchesQuery 'handle in [...]', as gwAnd asks for marriage dates in the tree) or all."""
+    if "rules" in q:
+        r = json.loads(q["rules"])
+        regeln = r.get("rules", [])
+        if len(regeln) != 1 or regeln[0].get("name") != "MatchesQuery" or r.get("invert"):
+            raise Fehler(400, _("This filter is not supported yet"))
+        handles = [h for h in re.findall(r'"([0-9a-f]+)"', regeln[0]["values"][0]) if db.has_family_handle(h)]
+        familien = [db.get_family_from_handle(h) for h in handles]
+    else:
+        familien = list(db.iter_families())
+    gesamt = len(familien)
+    seite, groesse = int(q.get("page", 1)), int(q.get("pagesize", 0) or gesamt or 1)
+    aus = []
+    for fam in familien[(seite - 1) * groesse: seite * groesse]:
+        d = roh(fam)
+        if q.get("profile"):
+            d["profile"] = familie_profil(db, fam, False)
+        aus.append(_schluessel(d, q.get("keys")))
+    return aus, gesamt
+
+
+def medien_liste(db, q):
+    alle = list(db.iter_media())
+    if q.get("sort", "") == "-change":
+        alle.sort(key=lambda m: -m.change)
+    gesamt = len(alle)
+    seite, groesse = int(q.get("page", 1)), int(q.get("pagesize", 0) or gesamt or 1)
+    return [_schluessel(roh(m), q.get("keys")) for m in alle[(seite - 1) * groesse: seite * groesse]], gesamt
+
+
+def medium_profil(db, m):
+    """Who shows this medium: people and families (references to events are not listed yet)."""
+    personen, familien = [], []
+    for klasse, h in db.find_backlink_handles(m.handle):
+        if klasse == "Person":
+            personen.append(person_profil_kurz(db, db.get_person_from_handle(h)))
+        elif klasse == "Family":
+            familien.append(familie_profil(db, db.get_family_from_handle(h), False))
+    return {"date": datum_text(m.get_date_object()),
+            "references": {"person": personen, "event": [], "family": familien}}
 
 
 def ereignisse_liste(db, q):
@@ -356,6 +453,33 @@ class Dienst:
                 d["profile"] = person_profil_voll(db, person)
             if q.get("extend"):
                 d["extended"] = person_erweitert(db, person)
+            return 200, d, {}
+        if p == "/api/families/" and methode == "GET":
+            aus, gesamt = familien_liste(db, q)
+            return 200, aus, {"X-Total-Count": str(gesamt)}
+        if p == "/api/media/" and methode == "GET":
+            aus, gesamt = medien_liste(db, q)
+            return 200, aus, {"X-Total-Count": str(gesamt)}
+        m = re.fullmatch(r"/api/media/([0-9a-f]+)/(?:(file)|(?:cropped/(\d+)/(\d+)/(\d+)/(\d+)/)?thumbnail/(\d+))/", p)
+        if m and methode == "GET":
+            try:
+                if m.group(2):
+                    daten, mime = medien.datei(db, m.group(1))
+                else:
+                    rechteck = tuple(int(m.group(i)) for i in range(3, 7)) if m.group(3) else None
+                    daten, mime = medien.vorschaubild(db, m.group(1), int(m.group(7)), rechteck,
+                                                      q.get("square") == "true"), "image/jpeg"
+            except medien.KeinBild:
+                raise Fehler(404, "Not found")
+            return 200, daten, {"Content-Type": mime, "Cache-Control": "private, max-age=3600"}
+        m = re.fullmatch(r"/api/media/([0-9a-f]+)/", p)
+        if m and methode == "GET":
+            if not db.has_media_handle(m.group(1)):
+                raise Fehler(404, "Not found")
+            medium = db.get_media_from_handle(m.group(1))
+            d = roh(medium)
+            if q.get("profile"):
+                d["profile"] = medium_profil(db, medium)
             return 200, d, {}
         m = re.fullmatch(r"/api/events/([0-9a-f]+)/", p)
         if m and methode == "GET":
