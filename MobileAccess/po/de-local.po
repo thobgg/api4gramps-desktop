@@ -1,20 +1,13 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Mobile Access\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-28 13:09+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
-
-msgid "Mobile Access"
-msgstr "Mobile Access"
-
-msgid "Shares the open family tree with the Android app gwAnd, on this computer or in the home network (preview). Changes from the phone arrive as proposals and are saved only after confirmation."
-msgstr "Gibt den geöffneten Stammbaum für die Android-App gwAnd frei, auf diesem Rechner oder im Heimnetz (Vorschau). Änderungen vom Handy kommen als Vorschläge und werden erst nach Bestätigung gespeichert."
-
-msgid "Reachable in the home network (otherwise only this computer)"
-msgstr "Im Heimnetz erreichbar (sonst nur dieser Rechner)"
 
 msgid "Port"
 msgstr "Port"
@@ -22,18 +15,29 @@ msgstr "Port"
 msgid "Proposals from the phone (saved only after \"Accept\"):"
 msgstr "Vorschläge vom Handy (werden erst nach „Übernehmen“ gespeichert):"
 
+msgid "Open a family tree first."
+msgstr "Zuerst einen Stammbaum öffnen."
+
 msgid "Scan with the phone camera, gwAnd will ask for confirmation."
 msgstr "Mit der Handykamera scannen, gwAnd fragt dann nach."
 
 msgid "No QR code: the Python package \"qrcode\" is not installed."
 msgstr "QR-Code fehlt: Python-Paket „qrcode“ ist nicht installiert."
 
-msgid "The phone must be in the same Wi-Fi network; a firewall must allow TCP port {port} from the home network. The connection is not encrypted, so use it only in your own home network."
-msgstr "Das Handy muss im selben WLAN sein; eine Firewall muss TCP-Port {port} aus dem Heimnetz zulassen. Die Verbindung ist unverschlüsselt, daher nur im eigenen Heimnetz nutzen."
+#, python-brace-format
+msgid ""
+"The phone must be in the same Wi-Fi network; a firewall must allow TCP port "
+"{port} from the home network. The connection is not encrypted, so use it "
+"only in your own home network."
+msgstr ""
+"Das Handy muss im selben WLAN sein; eine Firewall muss TCP-Port {port} aus "
+"dem Heimnetz zulassen. Die Verbindung ist unverschlüsselt, daher nur im "
+"eigenen Heimnetz nutzen."
 
 msgid "Only this computer: a phone can reach it only via USB (adb reverse)."
 msgstr "Nur dieser Rechner: Ein Handy erreicht das nur über USB (adb reverse)."
 
+#, python-brace-format
 msgid "Or by hand: address {address}, code (as password) {code}"
 msgstr "Oder von Hand: Adresse {address}, Code (als Passwort) {code}"
 
@@ -52,6 +56,7 @@ msgstr "gwAnd kann nicht zugreifen."
 msgid "No family tree open."
 msgstr "Kein Stammbaum geöffnet."
 
+#, python-brace-format
 msgid "Port {port} cannot be opened ({error}). Choose another port."
 msgstr "Port {port} lässt sich nicht öffnen ({error}). Anderen Port wählen."
 
@@ -61,9 +66,11 @@ msgstr "Übernehmen"
 msgid "Discard"
 msgstr "Verwerfen"
 
+#, python-brace-format
 msgid "Accepted as {id}. To revert: Edit › Undo."
 msgstr "Übernommen als {id}. Rückgängig: Bearbeiten › Rückgängig."
 
+#, python-brace-format
 msgid "Not accepted: {reason}"
 msgstr "Nicht übernommen: {reason}"
 
@@ -73,17 +80,34 @@ msgstr "Vorschlag verworfen."
 msgid "Gramps does not respond"
 msgstr "Gramps antwortet nicht"
 
+msgid "This filter is not supported yet"
+msgstr "Dieser Filter wird noch nicht unterstützt"
+
+msgid "With Gramps Desktop, gwAnd cannot propose this yet"
+msgstr "Mit Gramps Desktop kann gwAnd das noch nicht vorschlagen"
+
+#, python-brace-format
+msgid "Not implemented yet: {request}"
+msgstr "Noch nicht umgesetzt: {request}"
+
+#, python-brace-format
 msgid "With Gramps Desktop, gwAnd can only propose events so far, not {kind}"
-msgstr "Mit Gramps Desktop kann gwAnd bisher nur Ereignisse vorschlagen, nicht {kind}"
+msgstr ""
+"Mit Gramps Desktop kann gwAnd bisher nur Ereignisse vorschlagen, nicht {kind}"
 
 msgid "Person not found"
 msgstr "Person nicht gefunden"
 
-msgid "With Gramps Desktop only adding works: existing events are not changed or removed"
-msgstr "Mit Gramps Desktop geht nur Hinzufügen: Vorhandene Ereignisse werden nicht geändert oder entfernt"
+msgid ""
+"With Gramps Desktop only adding works: existing events are not changed or "
+"removed"
+msgstr ""
+"Mit Gramps Desktop geht nur Hinzufügen: Vorhandene Ereignisse werden nicht "
+"geändert oder entfernt"
 
 msgid "With Gramps Desktop only adding works: this change is not supported"
-msgstr "Mit Gramps Desktop geht nur Hinzufügen: Diese Änderung wird nicht unterstützt"
+msgstr ""
+"Mit Gramps Desktop geht nur Hinzufügen: Diese Änderung wird nicht unterstützt"
 
 msgid "without date"
 msgstr "ohne Datum"
@@ -94,11 +118,14 @@ msgstr "Die Person gibt es im Baum nicht mehr"
 msgid "The place of the proposal is missing in the tree"
 msgstr "Der Ort des Vorschlags fehlt im Baum"
 
-msgid "This filter is not supported yet"
-msgstr "Dieser Filter wird noch nicht unterstützt"
+msgid "Mobile Access"
+msgstr "Mobile Access"
 
-msgid "With Gramps Desktop, gwAnd cannot propose this yet"
-msgstr "Mit Gramps Desktop kann gwAnd das noch nicht vorschlagen"
-
-msgid "Not implemented yet: {request}"
-msgstr "Noch nicht umgesetzt: {request}"
+msgid ""
+"Shares the open family tree with the Android app gwAnd, on this computer or "
+"in the home network (preview). Changes from the phone arrive as proposals "
+"and are saved only after confirmation."
+msgstr ""
+"Gibt den geöffneten Stammbaum für die Android-App gwAnd frei, auf diesem "
+"Rechner oder im Heimnetz (Vorschau). Änderungen vom Handy kommen als "
+"Vorschläge und werden erst nach Bestätigung gespeichert."

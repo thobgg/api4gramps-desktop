@@ -14,7 +14,7 @@ QR-Code braucht gwAnd ab Version 1.5 (noch nicht erschienen); mit älteren Versi
 
 ## So funktioniert es
 
-- Im Gramplet „Mobile Access“ wählen, ob der Dienst im Heimnetz erreichbar sein soll, dann einschalten.
+- Stammbaum öffnen, dann das Gramplet „Mobile Access“ einschalten.
 - Gramps zeigt einen QR-Code. Mit der Handykamera oder dem Knopf „QR-Code von Gramps Desktop scannen“ in gwAnd scannen und die
   Rückfrage bestätigen. Von Hand geht es mit der angezeigten Adresse, dem Benutzernamen `gwand` und dem Code als
   Passwort. Der Code gilt für eine Anmeldung, danach zeigt Gramps einen neuen.
@@ -29,9 +29,10 @@ die Gramps ohnehin offen hat.
 
 ## Sicherheit
 
-- Ohne Heimnetz-Haken lauscht der Dienst nur auf diesem Rechner (127.0.0.1).
-- Mit Haken ist er im ganzen Heimnetz erreichbar. Die Verbindung ist unverschlüsselt (HTTP). Nur im eigenen,
-  vertrauenswürdigen Netz nutzen, nicht in öffentlichen WLANs.
+- Eingeschaltet ist der Dienst im Heimnetz erreichbar. Ohne den Code aus dem Gramplet kommt niemand hinein, und
+  jeder Code gilt nur für eine Anmeldung.
+- Die Verbindung ist unverschlüsselt (HTTP). Nur im eigenen, vertrauenswürdigen Netz nutzen, nicht in öffentlichen
+  WLANs.
 - Eine Firewall auf dem Rechner muss den gewählten TCP-Port (Vorgabe 5059) aus dem Heimnetz zulassen.
 
 ## Grenzen

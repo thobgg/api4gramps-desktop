@@ -23,7 +23,6 @@ from uebersetzung import _  # noqa: E402
 
 # Einstellungen (Gramps legt MobileAccess.ini im Plugin-Ordner an)
 CONFIG = config.register_manager("MobileAccess")
-CONFIG.register("netz.heimnetz", False)  # False: nur dieser Rechner (127.0.0.1), True: alle Schnittstellen
 CONFIG.register("netz.port", 5059)
 CONFIG.load()
 
@@ -66,15 +65,12 @@ class MobileAccessGramplet(Gramplet):
         self.zustand = Gtk.Label(xalign=0)
         zeile.pack_start(self.knopf, False, False, 0)
         zeile.pack_start(self.zustand, False, False, 0)
-        # Heimnetz und Port: nur bei ausgeschaltetem Dienst änderbar, gelten beim nächsten Einschalten
+        # Port: nur bei ausgeschaltetem Dienst änderbar, gilt beim nächsten Einschalten. Freigegeben wird immer fürs
+        # Heimnetz; ohne Einmal-Code kommt niemand hinein. Nur für Tests per USB: MOBILEACCESS_NUR_LOKAL=1 (127.0.0.1).
         netz = Gtk.Box(spacing=12)
-        self.heimnetz = Gtk.CheckButton(label=_("Reachable in the home network (otherwise only this computer)"))
-        self.heimnetz.set_active(CONFIG.get("netz.heimnetz"))
-        self.heimnetz.connect("toggled", self.einstellung_geaendert)
         self.port = Gtk.SpinButton.new_with_range(1024, 65535, 1)
         self.port.set_value(CONFIG.get("netz.port"))
         self.port.connect("value-changed", self.einstellung_geaendert)
-        netz.pack_start(self.heimnetz, False, False, 0)
         netz.pack_start(Gtk.Label(label=_("Port")), False, False, 0)
         netz.pack_start(self.port, False, False, 0)
         # QR-Code zum Koppeln: gwAnd per Handykamera scannen statt Adresse und Code abzutippen
@@ -103,10 +99,17 @@ class MobileAccessGramplet(Gramplet):
         self.gui.get_container_widget().add(box)
         box.show_all()
         self.zeige_zustand(False)
+        self.baum_pruefen()
+
+    def baum_pruefen(self):
+        """Ohne geöffneten Stammbaum gibt es nichts freizugeben: Schalter ausgegraut, Hinweis statt stillem Zurückspringen."""
+        offen = self.dbstate.db is not None and self.dbstate.db.is_open()
+        self.knopf.set_sensitive(offen)
+        if not offen:
+            self.info.set_markup("<b>%s</b>" % _("Open a family tree first."))
 
     # ── Einstellungen ───────────────────────────────────────────────────
     def einstellung_geaendert(self, *_):
-        CONFIG.set("netz.heimnetz", self.heimnetz.get_active())
         CONFIG.set("netz.port", self.port.get_value_as_int())
         CONFIG.save()
 
@@ -166,7 +169,6 @@ class MobileAccessGramplet(Gramplet):
         return False
 
     def zeige_zustand(self, an):
-        self.heimnetz.set_sensitive(not an)
         self.port.set_sensitive(not an)
         if an:
             self.zustand.set_markup("<b>%s</b>" % _("Shared with gwAnd"))
@@ -217,7 +219,7 @@ class MobileAccessGramplet(Gramplet):
             def log_message(self, *a):
                 pass
 
-        self.im_lan = self.heimnetz.get_active()
+        self.im_lan = not os.environ.get("MOBILEACCESS_NUR_LOKAL")
         self.lauscht = self.port.get_value_as_int()
         try:
             self.server = http.server.ThreadingHTTPServer(("0.0.0.0" if self.im_lan else "127.0.0.1", self.lauscht),
@@ -277,6 +279,7 @@ class MobileAccessGramplet(Gramplet):
         if self.server:
             self.knopf.set_active(False)
         # Test ohne Klick: mit MOBILEACCESS_AUTOSTART=1 nach dem Öffnen eines Baums einschalten
+        self.baum_pruefen()
         if os.environ.get("MOBILEACCESS_AUTOSTART") and self.dbstate.db.is_open():
             self.knopf.set_active(True)
 

@@ -14,8 +14,7 @@ gwAnd 1.5 or later (not yet released); with older versions you log in by hand.
 
 ## How it works
 
-- In the "Mobile Access" gramplet, choose whether the service should be reachable in the home network, then
-  switch it on.
+- Open a family tree, then switch on the "Mobile Access" gramplet.
 - Gramps shows a QR code. Scan it with the phone camera or with the "Scan QR code from Gramps Desktop" button in gwAnd and confirm the
   question. By hand, use the address shown, the user name `gwand` and the code as password. The code is valid for
   one login, then Gramps shows a new one.
@@ -29,9 +28,9 @@ already has open.
 
 ## Security
 
-- Without the home network option, the service listens only on this computer (127.0.0.1).
-- With the option, it is reachable from the whole home network. The connection is not encrypted (HTTP). Use it
-  only in your own trusted network, not on public Wi-Fi.
+- When switched on, the service is reachable in the home network. Nobody gets in without the code shown in the
+  gramplet, and each code works for one login only.
+- The connection is not encrypted (HTTP). Use it only in your own trusted network, not on public Wi-Fi.
 - A firewall on the computer must allow the chosen TCP port (default 5059) from the home network.
 
 ## Limits

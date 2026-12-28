@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 22:43+0100\n"
+"POT-Creation-Date: 2026-12-28 13:09+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,38 +17,27 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: mobileaccess.gpr.py:4 mobileaccess.gpr.py:13
-msgid "Mobile Access"
-msgstr ""
-
-#: mobileaccess.gpr.py:5
-msgid ""
-"Shares the open family tree with the Android app gwAnd, on this computer or "
-"in the home network (preview). Changes from the phone arrive as proposals "
-"and are saved only after confirmation."
-msgstr ""
-
-#: mobileaccess.py:71
-msgid "Reachable in the home network (otherwise only this computer)"
-msgstr ""
-
-#: mobileaccess.py:78
+#: mobileaccess.py:74
 msgid "Port"
 msgstr ""
 
-#: mobileaccess.py:92
+#: mobileaccess.py:88
 msgid "Proposals from the phone (saved only after \"Accept\"):"
 msgstr ""
 
-#: mobileaccess.py:123
-msgid "Scan with the phone camera, gwAnd will ask for confirmation."
+#: mobileaccess.py:109
+msgid "Open a family tree first."
 msgstr ""
 
 #: mobileaccess.py:126
+msgid "Scan with the phone camera, gwAnd will ask for confirmation."
+msgstr ""
+
+#: mobileaccess.py:129
 msgid "No QR code: the Python package \"qrcode\" is not installed."
 msgstr ""
 
-#: mobileaccess.py:128
+#: mobileaccess.py:131
 #, python-brace-format
 msgid ""
 "The phone must be in the same Wi-Fi network; a firewall must allow TCP port "
@@ -56,64 +45,77 @@ msgid ""
 "only in your own home network."
 msgstr ""
 
-#: mobileaccess.py:131
+#: mobileaccess.py:134
 msgid "Only this computer: a phone can reach it only via USB (adb reverse)."
 msgstr ""
 
-#: mobileaccess.py:132
+#: mobileaccess.py:135
 #, python-brace-format
 msgid "Or by hand: address {address}, code (as password) {code}"
 msgstr ""
 
-#: mobileaccess.py:133
+#: mobileaccess.py:136
 msgid "The code is valid for one login, then a new one appears."
 msgstr ""
 
-#: mobileaccess.py:172
+#: mobileaccess.py:174
 msgid "Shared with gwAnd"
 msgstr ""
 
-#: mobileaccess.py:174
+#: mobileaccess.py:176
 msgid "Share with gwAnd (off)"
 msgstr ""
 
-#: mobileaccess.py:175
+#: mobileaccess.py:177
 msgid "gwAnd has no access."
 msgstr ""
 
-#: mobileaccess.py:190 mobileaccess.py:291
+#: mobileaccess.py:192 mobileaccess.py:294
 msgid "No family tree open."
 msgstr ""
 
-#: mobileaccess.py:228
+#: mobileaccess.py:230
 #, python-brace-format
 msgid "Port {port} cannot be opened ({error}). Choose another port."
 msgstr ""
 
-#: mobileaccess.py:244
+#: mobileaccess.py:246
 msgid "Accept"
 msgstr ""
 
-#: mobileaccess.py:246
+#: mobileaccess.py:248
 msgid "Discard"
-msgstr ""
-
-#: mobileaccess.py:257
-#, python-brace-format
-msgid "Accepted as {id}. To revert: Edit › Undo."
 msgstr ""
 
 #: mobileaccess.py:259
 #, python-brace-format
+msgid "Accepted as {id}. To revert: Edit › Undo."
+msgstr ""
+
+#: mobileaccess.py:261
+#, python-brace-format
 msgid "Not accepted: {reason}"
 msgstr ""
 
-#: mobileaccess.py:263
+#: mobileaccess.py:265
 msgid "Proposal discarded."
 msgstr ""
 
-#: mobileaccess.py:305
+#: mobileaccess.py:308
 msgid "Gramps does not respond"
+msgstr ""
+
+#: webapi.py:239
+msgid "This filter is not supported yet"
+msgstr ""
+
+#: webapi.py:366
+msgid "With Gramps Desktop, gwAnd cannot propose this yet"
+msgstr ""
+
+#: webapi.py:367
+#, python-brace-format
+msgid "Not implemented yet: {request}"
 msgstr ""
 
 #: vorschlaege.py:91
@@ -147,15 +149,13 @@ msgstr ""
 msgid "The place of the proposal is missing in the tree"
 msgstr ""
 
-#: webapi.py:239
-msgid "This filter is not supported yet"
+#: mobileaccess.gpr.py:4 mobileaccess.gpr.py:13
+msgid "Mobile Access"
 msgstr ""
 
-#: webapi.py:366
-msgid "With Gramps Desktop, gwAnd cannot propose this yet"
-msgstr ""
-
-#: webapi.py:367
-#, python-brace-format
-msgid "Not implemented yet: {request}"
+#: mobileaccess.gpr.py:5
+msgid ""
+"Shares the open family tree with the Android app gwAnd, on this computer or "
+"in the home network (preview). Changes from the phone arrive as proposals "
+"and are saved only after confirmation."
 msgstr ""
