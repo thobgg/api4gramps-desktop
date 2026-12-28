@@ -154,6 +154,15 @@ class Tests(Grundlage):
                    if r.ref != "g1" and self.db.get_event_from_handle(r.ref).get_date_object().get_sort_value()]
         self.assertTrue(datiert and pos < min(datiert))  # 1700 ist früher als alle datierten Ereignisse
 
+    def test_alter_beim_neuen_tod_wird_angezeigt(self):
+        self.anfrage("POST", "/api/objects/", [self.neues_ereignis("t1", typ="Death", jahr=2023)])
+        _, person, _ = self.anfrage("GET", f"/api/people/{self.person.handle}")
+        person["event_ref_list"].append({"_class": "EventRef", "ref": "t1", "role": "Primary", "attribute_list": [
+            {"_class": "Attribute", "type": {"_class": "AttributeType", "value": 10, "string": ""}, "value": "62y"}]})
+        status, a, _ = self.anfrage("PUT", f"/api/people/{self.person.handle}", person)
+        self.assertEqual(status, 200, a)
+        self.assertIn("62y", " ".join(Vorschlaege.zeilen(self.v.liste[0])))
+
     def test_veralteter_stand_wird_abgelehnt(self):
         _, person, _ = self.anfrage("GET", f"/api/people/{self.person.handle}")
         person["change"] = person["change"] - 1

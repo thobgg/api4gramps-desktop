@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Mobile Access\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 16:17+0100\n"
+"POT-Creation-Date: 2026-12-28 17:01+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -63,7 +63,7 @@ msgstr "Für gwAnd freigeben (aus)"
 msgid "gwAnd has no access."
 msgstr "gwAnd kann nicht zugreifen."
 
-#: mobileaccess.py:237 mobileaccess.py:397
+#: mobileaccess.py:237 mobileaccess.py:416
 msgid "No family tree open."
 msgstr "Kein Stammbaum geöffnet."
 
@@ -72,57 +72,57 @@ msgstr "Kein Stammbaum geöffnet."
 msgid "Port {port} cannot be opened ({error}). Choose another port."
 msgstr "Port {port} lässt sich nicht öffnen ({error}). Anderen Port wählen."
 
-#: mobileaccess.py:308
+#: mobileaccess.py:311
 msgid "Accept"
 msgstr "Übernehmen"
 
-#: mobileaccess.py:311
+#: mobileaccess.py:315
 msgid "Discard"
 msgstr "Verwerfen"
 
-#: mobileaccess.py:319
+#: mobileaccess.py:323
 msgid "accepted"
 msgstr "übernommen"
 
-#: mobileaccess.py:319
+#: mobileaccess.py:323
 msgid "discarded"
 msgstr "verworfen"
 
-#: mobileaccess.py:319
+#: mobileaccess.py:323
 msgid "reverted"
 msgstr "zurückgeholt"
 
-#: mobileaccess.py:327 vorschlaege.py:522
+#: mobileaccess.py:331 vorschlaege.py:534
 msgid "Revert"
 msgstr "Zurückholen"
 
-#: mobileaccess.py:331
+#: mobileaccess.py:335
 msgid "Restore"
 msgstr "Wiederherstellen"
 
-#: mobileaccess.py:351
+#: mobileaccess.py:370
 #, python-brace-format
 msgid "Not done: {reason}"
 msgstr "Nicht ausgeführt: {reason}"
 
-#: mobileaccess.py:356
+#: mobileaccess.py:375
 #, python-brace-format
 msgid "Accepted{ids}. To revert: Edit › Undo or History › Revert."
 msgstr "Übernommen{ids}. Rückgängig: Bearbeiten › Rückgängig oder Verlauf › Zurückholen."
 
-#: mobileaccess.py:361
+#: mobileaccess.py:380
 msgid "Proposal discarded. It stays in the history and can be restored."
 msgstr "Vorschlag verworfen. Er bleibt im Verlauf und lässt sich wiederherstellen."
 
-#: mobileaccess.py:364
+#: mobileaccess.py:383
 msgid "Proposal restored."
 msgstr "Vorschlag wiederhergestellt."
 
-#: mobileaccess.py:368
+#: mobileaccess.py:387
 msgid "Reverted. The previous state is back in the family tree."
 msgstr "Zurückgeholt. Der vorige Stand ist wieder im Stammbaum."
 
-#: mobileaccess.py:411
+#: mobileaccess.py:430
 msgid "Gramps does not respond"
 msgstr "Gramps antwortet nicht"
 
@@ -152,7 +152,7 @@ msgstr "Datensatz nicht gefunden"
 msgid "This record was changed in Gramps in the meantime. Please reload and try again."
 msgstr "Dieser Datensatz wurde inzwischen in Gramps geändert. Bitte neu laden und noch einmal versuchen."
 
-#: vorschlaege.py:214 vorschlaege.py:430
+#: vorschlaege.py:214 vorschlaege.py:442
 msgid "This record cannot be changed from gwAnd safely"
 msgstr "Dieser Datensatz lässt sich von gwAnd aus nicht sicher ändern"
 
@@ -161,7 +161,7 @@ msgstr "Dieser Datensatz lässt sich von gwAnd aus nicht sicher ändern"
 msgid "This change is not possible with Gramps Desktop yet ({field})"
 msgstr "Diese Änderung geht mit Gramps Desktop noch nicht ({field})"
 
-#: vorschlaege.py:244 vorschlaege.py:424 vorschlaege.py:437
+#: vorschlaege.py:244 vorschlaege.py:436 vorschlaege.py:449
 msgid "The place of the proposal is missing in the tree"
 msgstr "Der Ort des Vorschlags fehlt im Baum"
 
@@ -170,7 +170,7 @@ msgstr "Der Ort des Vorschlags fehlt im Baum"
 msgid "A proposal for this record is still waiting in Gramps ({field}). Accept or discard it first."
 msgstr "Zu diesem Datensatz wartet in Gramps noch ein Vorschlag ({field}). Erst übernehmen oder verwerfen."
 
-#: vorschlaege.py:261 vorschlaege.py:445
+#: vorschlaege.py:261 vorschlaege.py:457
 msgid "The event to be linked is missing"
 msgstr "Das zu verknüpfende Ereignis fehlt"
 
@@ -238,16 +238,16 @@ msgstr "leer"
 msgid "no place"
 msgstr "kein Ort"
 
-#: vorschlaege.py:355
+#: vorschlaege.py:355 vorschlaege.py:388
 msgid "Age"
 msgstr "Alter"
 
-#: vorschlaege.py:386
+#: vorschlaege.py:385
 #, python-brace-format
 msgid "New event: {event}"
 msgstr "Neues Ereignis: {event}"
 
-#: vorschlaege.py:388
+#: vorschlaege.py:386
 msgid "Link existing event"
 msgstr "Vorhandenes Ereignis verknüpfen"
 
@@ -261,30 +261,30 @@ msgstr "{field}: {count} hinzugefügt"
 msgid "{field}: {old} → {new}"
 msgstr "{field}: {old} → {new}"
 
-#: vorschlaege.py:407
+#: vorschlaege.py:416
 #, python-brace-format
 msgid "{name} is open in an edit window in Gramps. Close it first, otherwise saving it would overwrite the change."
 msgstr "{name} ist in Gramps in einem Bearbeitungsfenster geöffnet. Erst schließen, sonst würde dessen Speichern die Änderung überschreiben."
 
-#: vorschlaege.py:421
+#: vorschlaege.py:433
 msgid "The record already exists in the tree (already accepted?)"
 msgstr "Der Datensatz ist schon im Stammbaum (bereits übernommen?)"
 
-#: vorschlaege.py:427
+#: vorschlaege.py:439
 #, python-brace-format
 msgid "{name} no longer exists in the tree"
 msgstr "{name} gibt es im Stammbaum nicht mehr"
 
-#: vorschlaege.py:440
+#: vorschlaege.py:452
 #, python-brace-format
 msgid "Changed in Gramps in the meantime ({field}); not accepted to avoid overwriting it"
 msgstr "Inzwischen in Gramps geändert ({field}); nicht übernommen, damit nichts überschrieben wird"
 
-#: vorschlaege.py:514
+#: vorschlaege.py:526
 msgid "No log entry for this proposal"
 msgstr "Zu diesem Vorschlag gibt es keinen Protokolleintrag"
 
-#: vorschlaege.py:521
+#: vorschlaege.py:533
 msgid "Changed in Gramps since it was accepted; not reverted to avoid losing that change"
 msgstr "Seit dem Übernehmen in Gramps geändert; nicht zurückgeholt, damit diese Änderung nicht verloren geht"
 
@@ -292,6 +292,7 @@ msgstr "Seit dem Übernehmen in Gramps geändert; nicht zurückgeholt, damit die
 msgid "Mobile Access"
 msgstr "Mobile Access"
 
+#
 #: mobileaccess.gpr.py:5
-msgid "Shares the open family tree with the Android app gwAnd, on this computer or in the home network (preview). Changes from the phone arrive as proposals and are saved only after confirmation."
-msgstr "Gibt den geöffneten Stammbaum für die Android-App gwAnd frei, auf diesem Rechner oder im Heimnetz (Vorschau). Änderungen vom Handy kommen als Vorschläge und werden erst nach Bestätigung gespeichert."
+msgid "Shares the open family tree with the Android app gwAnd in the home network (preview). Changes from the phone arrive as proposals and are saved only after confirmation."
+msgstr "Gibt den geöffneten Stammbaum für die Android-App gwAnd im Heimnetz frei (Vorschau). Änderungen vom Handy kommen als Vorschläge und werden erst nach Bestätigung gespeichert."

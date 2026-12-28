@@ -382,10 +382,10 @@ class Vorschlaege:
             for k, f in o["felder"].items():
                 if f["art"] == "anhaengen" and k == "event_ref_list":
                     for r in f["eintraege"]:
-                        if r["ref"] in neu:
-                            aus.append(_("New event: {event}").format(event=cls.ereignis_text(neu[r["ref"]]["daten"])))
-                        else:
-                            aus.append(_("Link existing event"))
+                        text = (_("New event: {event}").format(event=cls.ereignis_text(neu[r["ref"]]["daten"]))
+                                if r["ref"] in neu else _("Link existing event"))
+                        alter = cls._alter(r)
+                        aus.append(text + (f" ({_('Age')} {alter})" if alter else ""))
                 elif f["art"] == "anhaengen":
                     aus.append(_("{field}: {count} added").format(field=cls.feldname(k), count=len(f["eintraege"])))
                 elif k not in UNSICHTBAR:
@@ -394,6 +394,15 @@ class Vorschlaege:
                         old=f.get("alt_text") or json.dumps(f["alt"], ensure_ascii=False)[:80],
                         new=f.get("neu_text") or json.dumps(f["neu"], ensure_ascii=False)[:80]))
         return aus
+
+    @staticmethod
+    def _alter(ref):
+        """Alter am Ereignisverweis (Attribut Age, wie beim GEDCOM-Import von Gramps), sonst leer."""
+        for a in ref.get("attribute_list") or []:
+            t = a.get("type")
+            if t == "Age" or (isinstance(t, dict) and t.get("value") == 10):
+                return a.get("value", "")
+        return ""
 
     @classmethod
     def beschreibung(cls, v):
@@ -408,10 +417,13 @@ class Vorschlaege:
                              "overwrite the change.").format(name=o.get("name") or o["handle"])
         return None
 
-    def pruefen(self, db, v):
-        """None, wenn der Vorschlag übernommen werden kann, sonst der Grund (Konflikt)."""
+    def pruefen(self, db, v, mit_editor=True):
+        """
+        None, wenn der Vorschlag übernommen werden kann, sonst der Grund. mit_editor=False: nur die dauerhaften
+        Gründe (Konflikt, fehlender Datensatz), nicht ein gerade offenes Bearbeitungsfenster.
+        """
         neu = {o["handle"] for o in v["objekte"] if o["neu"]}
-        grund = self._editor_grund(v["objekte"])
+        grund = self._editor_grund(v["objekte"]) if mit_editor else None
         if grund:
             return grund
         for o in v["objekte"]:

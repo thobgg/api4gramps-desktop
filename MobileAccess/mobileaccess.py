@@ -289,8 +289,11 @@ class MobileAccessGramplet(Gramplet):
                 liste.remove(kind)
         v_alle = self.vorschlaege
         db = self.dbstate.db
+        self._hinweise = {}
         for v in (v_alle.liste if v_alle else []):
             grund = v_alle.pruefen(db, v) if db and db.is_open() else None
+            dauerhaft = v_alle.pruefen(db, v, mit_editor=False) if grund else None
+            self._hinweise[v["id"]] = grund
             zeile = Gtk.Box(spacing=6)
             links = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
             kopf = Gtk.Label(xalign=0)
@@ -306,7 +309,8 @@ class MobileAccessGramplet(Gramplet):
                 warn.set_markup("<b>%s</b>" % GLib.markup_escape_text(grund))
                 links.pack_start(warn, False, False, 0)
             ja = Gtk.Button(label=_("Accept"))
-            ja.set_sensitive(grund is None)
+            # Ein offenes Bearbeitungsfenster sperrt nicht dauerhaft: der Klick prüft erneut
+            ja.set_sensitive(dauerhaft is None)
             ja.connect("clicked", self.uebernehmen, v["id"])
             nein = Gtk.Button(label=_("Discard"))
             nein.connect("clicked", self.verwerfen, v["id"])
@@ -334,6 +338,8 @@ class MobileAccessGramplet(Gramplet):
             self.verlaufbox.add(zeile)
         self.listbox.show_all()
         self.verlaufbox.show_all()
+        if self.vorschlaege and self.vorschlaege.liste and not getattr(self, "_wache", None):
+            self._wache = GLib.timeout_add_seconds(3, self.hinweise_pruefen)
         GLib.idle_add(self.platz_anpassen)
 
     def editor_offen(self, handle):
@@ -342,6 +348,19 @@ class MobileAccessGramplet(Gramplet):
             return self.uistate.gwm.get_item_from_id(handle) is not None
         except Exception:  # ohne Fensterverwaltung (Tests) gilt: keins offen
             return False
+
+    def hinweise_pruefen(self):
+        """Hinweise nachführen, etwa wenn ein Bearbeitungsfenster geschlossen oder der Datensatz in Gramps geändert wurde."""
+        v_alle, db = self.vorschlaege, self.dbstate.db
+        if not v_alle or not v_alle.liste or not db or not db.is_open():
+            self._wache = None
+            return False
+        jetzt = {v["id"]: v_alle.pruefen(db, v) for v in v_alle.liste}
+        if jetzt != getattr(self, "_hinweise", {}):
+            self._wache = None
+            self.liste_neu()  # startet die Wache bei Bedarf neu
+            return False
+        return True
 
     def _ausfuehren(self, tun, erfolg):
         try:
