@@ -8,7 +8,7 @@ register(
     gramps_target_version="6.0",
     status=EXPERIMENTAL,
     fname="mobileaccess.py",
-    height=200,
+    height=420,
     gramplet="MobileAccessGramplet",
     gramplet_title=_("Mobile Access"),
 )

@@ -89,10 +89,15 @@ class MobileAccessGramplet(Gramplet):
         self.info = Gtk.Label(label="", xalign=0)
         self.info.set_line_wrap(True)
         self.info.set_selectable(True)
+        # Platz sparen: Port in derselben Zeile wie der Schalter, QR-Code links und die Hinweise rechts daneben
+        zeile.pack_end(netz, False, False, 0)
+        kopplung = Gtk.Box(spacing=12)
+        self.qr.set_valign(Gtk.Align.START)
+        self.info.set_valign(Gtk.Align.START)
+        kopplung.pack_start(self.qr, False, False, 0)
+        kopplung.pack_start(self.info, True, True, 0)
         box.pack_start(zeile, False, False, 0)
-        box.pack_start(netz, False, False, 0)
-        box.pack_start(self.qr, False, False, 0)
-        box.pack_start(self.info, False, False, 0)
+        box.pack_start(kopplung, False, False, 0)
         box.pack_start(Gtk.Label(label=_("Proposals from the phone (saved only after \"Accept\"):"),
                                  xalign=0), False, False, 0)
         self.listbox = Gtk.ListBox()
