@@ -9,7 +9,14 @@ Gramps-Web-Server.
 
 Kein offizielles Projekt von Gramps oder Gramps Web.
 
-**Stand: Vorschau.** Version 0.3.0 getestet unter Linux mit Gramps 6.0.6 und gwAnd 1.5.2, Version 0.1.0 auch unter
+<img src="docs/bilder/gramplet-de.webp" width="70%" alt="Das Gramplet Mobile Access in Gramps Desktop: QR-Code, gekoppelte Handys und zwei Vorschläge">
+
+<img src="docs/bilder/tab-baum.webp" width="49%" alt="gwAnd am Tablet: Baum mit Fotos, aus Gramps Desktop">
+<img src="docs/bilder/tab-vorschlag.webp" width="49%" alt="gwAnd am Tablet: eine Änderung geht als Vorschlag an Gramps Desktop">
+
+Die Bilder zeigen den erfundenen Demo-Baum „Falkenrath“ (CC0) auf einem Tablet.
+
+**Stand: Vorschau.** Version 0.4.0 getestet unter Linux mit Gramps 6.0.6 und gwAnd 1.5.2 (Handy und Tablet), Version 0.1.0 auch unter
 Windows mit Gramps 6.0.8. Verbinden per QR-Code braucht gwAnd ab Version 1.5. Empfohlen ist gwAnd ab 1.5.2: Ältere
 Fassungen zeigen nach dem Trennen eines Handys einen Fehler statt der Anmeldung.
 
@@ -22,7 +29,8 @@ Fassungen zeigen nach dem Trennen eines Handys einen Fehler statt der Anmeldung.
 - Ein gekoppeltes Handy bleibt angemeldet, auch nach einem Neustart von Gramps. Das Gramplet führt es unter
   „Gekoppelte Handys“; „Trennen“ beendet seine Anmeldung sofort. Ein Handy, das 90 Tage nicht benutzt wurde, wird
   von selbst getrennt.
-- gwAnd liest Personen, Lebenslauf, Familie und Jahrestage aus dem geöffneten Stammbaum.
+- gwAnd zeigt den geöffneten Stammbaum wie bei Gramps Web: Baum und Fächer, Personenliste mit Namenssuche, Profile
+  mit Lebenslauf und Familie, Fotos und Jahrestage.
 - Schreiben geht nur als Vorschlag: Eine Änderung aus gwAnd erscheint im Gramplet in einer Liste, mit altem und
   neuem Wert. Erst „Übernehmen“ schreibt sie in den Stammbaum, in einem Schritt, den Bearbeiten › Rückgängig
   zurücknimmt.
@@ -64,8 +72,8 @@ die Gramps ohnehin offen hat.
 
 ## Grenzen
 
-- Baum und Fächer, Fotos, Namenssuche, Orts- und Quellenseiten fehlen noch. gwAnd zeigt die Personenliste, Profile
-  mit Lebenslauf und Familie sowie die Jahrestage.
+- Orts- und Quellenseiten, die Markierung „ausstehend“ in gwAnd und Änderungen an Familien fehlen noch. Bis
+  ein Vorschlag übernommen ist, zeigt gwAnd den vorigen Stand.
 - Das Gramplet gibt es auf Englisch und Deutsch.
 
 ## Einrichten zum Ausprobieren

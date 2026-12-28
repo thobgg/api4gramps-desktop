@@ -9,7 +9,14 @@ Gramps Web server.
 
 Not an official project of Gramps or Gramps Web.
 
-**Status: preview.** Version 0.3.0 tested on Linux with Gramps 6.0.6 and gwAnd 1.5.2; version 0.1.0 also on Windows
+<img src="docs/bilder/gramplet-en.webp" width="70%" alt="The Mobile Access gramplet in Gramps Desktop: QR code, paired phones and two proposals">
+
+<img src="docs/bilder/tab-baum-en.webp" width="49%" alt="gwAnd on a tablet: tree with photos, from Gramps Desktop">
+<img src="docs/bilder/tab-vorschlag-en.webp" width="49%" alt="gwAnd on a tablet: a change sent to Gramps Desktop as a proposal">
+
+The pictures show the fictional demo tree "Falkenrath" (CC0) on a tablet.
+
+**Status: preview.** Version 0.4.0 tested on Linux with Gramps 6.0.6 and gwAnd 1.5.2 (phone and tablet); version 0.1.0 also on Windows
 with Gramps 6.0.8. Connecting by QR code needs gwAnd 1.5 or later. gwAnd 1.5.2 or later is recommended: older
 versions show an error instead of the sign-in when a phone is disconnected.
 
@@ -21,7 +28,8 @@ versions show an error instead of the sign-in when a phone is disconnected.
   one login, then Gramps shows a new one.
 - A paired phone stays signed in, also after restarting Gramps. The gramplet lists it under "Paired phones";
   "Disconnect" ends its sign-in at once. A phone unused for 90 days is disconnected automatically.
-- gwAnd reads people, life events, families and anniversaries from the open family tree.
+- gwAnd shows the open family tree as in Gramps Web: tree and fan chart, people list with name search, profiles
+  with life events and family, photos and anniversaries.
 - Writing works only as a proposal: a change from gwAnd appears in a list in the gramplet, with the old and the new
   value. Only "Accept" writes it to the family tree, in one step that Edit › Undo reverts.
 - Possible so far: changes to one person and to events that concern only that person. That is name and gender,
@@ -58,8 +66,8 @@ already has open.
 
 ## Limits
 
-- The tree and fan chart, photos, name search, place and source pages are still missing. gwAnd shows the people
-  list, profiles with life events and family, and anniversaries.
+- Place and source pages, the "pending" marker in gwAnd and changes to families are still missing. Until a
+  proposal is accepted, gwAnd shows the previous state.
 - The gramplet is available in English and German.
 
 ## Installing for testing
@@ -78,6 +86,13 @@ The proposal logic is tested against a real Gramps family tree (a copy is used p
 
 ```
 GRAMPSHOME=<folder with a test tree> MA_BAUM=<tree name> python3 -m unittest tests/test_vorschlaege.py
+```
+
+Reading (tree queries with the filter rules of Gramps, name search, media, thumbnails, timeline language) uses the
+same test tree; with `MA_MEDIEN=<folder with the media files>` the thumbnails are checked as well:
+
+```
+GRAMPSHOME=<folder with a test tree> MA_BAUM=<tree name> python3 -m unittest tests/test_lesen.py
 ```
 
 Paired phones (sign-in, renewal, disconnect, expiry) need no family tree:
