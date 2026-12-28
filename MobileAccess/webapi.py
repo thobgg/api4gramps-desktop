@@ -188,6 +188,11 @@ def _koord(ort):
     return (float(lat), float(lon)) if lat and lon else (None, None)
 
 
+def _verwandtschaft(db, von, zu):
+    from gramps.gen.relationship import get_relationship_calculator
+    return get_relationship_calculator().get_one_relationship(db, von, zu) or ""
+
+
 def lebenslauf(db, person):
     geburt, _ = _geburt_tod(db, person)
     bezug = geburt.get_date_object() if geburt else None
@@ -223,15 +228,17 @@ def lebenslauf(db, person):
             ev = db.get_event_from_handle(r.ref)
             liste.append(eintrag(ev, "Family", str(ev.get_type()), selbst))
         partner_h = fam.get_mother_handle() if fam.get_father_handle() == person.handle else fam.get_father_handle()
-        for h, rolle in [(partner_h, "spouse")] + [(c.ref, "child") for c in fam.get_child_ref_list()]:
+        for h in [partner_h] + [c.ref for c in fam.get_child_ref_list()]:
             if not h:
                 continue
             p = db.get_person_from_handle(h)
             g, t = _geburt_tod(db, p)
+            # Like Gramps Web (timeline.py): relationship in the language of Gramps, e.g. "Birth (Wife)"
+            rolle = _verwandtschaft(db, person, p)
             wer = dict(person_profil_kurz(db, p), relationship=rolle)
             for ev in (g, t):
                 if ev:
-                    liste.append(eintrag(ev, "Primary", f"{ev.get_type()} ({rolle})", wer))
+                    liste.append(eintrag(ev, "Primary", f"{ev.get_type()} ({rolle[:1].upper() + rolle[1:]})", wer))
     liste = [e for e in liste if e["date"]] + [e for e in liste if not e["date"]]
     liste.sort(key=lambda e: e["_sort"] or 10**9)
     for e in liste:
