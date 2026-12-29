@@ -33,7 +33,7 @@ import threading
 from gramps.gen.db.utils import open_database
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "MobileAccess"))
-from webapi import Dienst, Fehler  # noqa: E402
+from webapi import Dienst, Fehler, WARTEZEIT_SEKUNDEN, rumpf_lesen  # noqa: E402
 from vorschlaege import Vorschlaege  # noqa: E402
 from kopplungen import Kopplungen  # noqa: E402
 
@@ -43,12 +43,18 @@ auftraege = queue.Queue()
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
+    timeout = WARTEZEIT_SEKUNDEN  # a connection that sends nothing is closed
+
     def _bearbeiten(self):
-        laenge = int(self.headers.get("Content-Length") or 0)
-        rumpf = self.rfile.read(laenge) if laenge else b""
-        antwort = queue.Queue(maxsize=1)
-        auftraege.put((self.command, self.path, dict(self.headers), rumpf, antwort))
-        status, obj, kopf = antwort.get()
+        try:
+            rumpf = rumpf_lesen(self.headers, self.rfile)
+        except Fehler as e:  # too large or unusable: answer without reading it, then close
+            self.close_connection = True
+            status, obj, kopf = e.status, {"error": {"code": e.status, "message": e.text}}, {}
+        else:
+            antwort = queue.Queue(maxsize=1)
+            auftraege.put((self.command, self.path, dict(self.headers), rumpf, antwort))
+            status, obj, kopf = antwort.get()
         kopf = dict(kopf)
         if isinstance(obj, (bytes, bytearray)):  # pictures and files
             daten, art = bytes(obj), kopf.pop("Content-Type", "application/octet-stream")

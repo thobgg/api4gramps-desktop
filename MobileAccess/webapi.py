@@ -335,6 +335,24 @@ def personen_nach_regeln(db, regeln):
     return [h for h in alle if h in treffer]
 
 
+# Limits for a request, checked before anybody has signed in. gwAnd sends a few kilobytes of JSON at most.
+MAX_RUMPF = 1024 * 1024  # bytes of request body; more -> 413
+WARTEZEIT_SEKUNDEN = 30  # a connection that sends nothing for this long is closed
+
+
+def rumpf_lesen(kopf, rfile):
+    """Request body according to Content-Length. Raises Fehler 400 for an unusable length and 413 for too much."""
+    try:
+        laenge = int(kopf.get("Content-Length") or 0)
+    except ValueError:
+        raise Fehler(400, "Invalid Content-Length")
+    if laenge < 0:
+        raise Fehler(400, "Invalid Content-Length")
+    if laenge > MAX_RUMPF:
+        raise Fehler(413, "Request too large")
+    return rfile.read(laenge) if laenge else b""
+
+
 def _json(rumpf):
     """Rumpf einer Anfrage als JSON; Unlesbares ist ein Fehler des Aufrufers (400), kein Fehler des Dienstes."""
     try:
@@ -479,8 +497,6 @@ class Dienst:
             return 200, {"access_token": zugang, "refresh_token": refresh}, {}
         if p == "/api/oidc/config/":
             return 200, {"enabled": False, "providers": []}, {}
-        if p == "/api/metadata/":
-            return 200, self.metadata(), {}
         token = kopf.get("Authorization", "").removeprefix("Bearer ")
         if p == "/api/token/refresh/" and methode == "POST":
             # Like Gramps Web: the refresh token comes as bearer token. 401 = disconnected or expired; gwAnd then
@@ -492,6 +508,8 @@ class Dienst:
         if not self.kopplungen.zugang_gilt(token):
             raise Fehler(401, "Unauthorized")
         db = self.db
+        if p == "/api/metadata/":  # only after sign-in, like Gramps Web: it names the tree and its size
+            return 200, self.metadata(), {}
         if p == "/api/users/-/":
             return 200, {"email": None, "full_name": "", "name": "desktop", "role": 4, "tree": None,
                          "user_id": "gramps-desktop"}, {}

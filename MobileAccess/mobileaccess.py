@@ -37,7 +37,7 @@ from gramps.gen.const import USER_DATA
 from gramps.gen.plug import Gramplet
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))  # webapi.py liegt daneben
-from webapi import Dienst, Fehler  # noqa: E402
+from webapi import Dienst, Fehler, WARTEZEIT_SEKUNDEN, rumpf_lesen  # noqa: E402
 from kopplungen import Kopplungen  # noqa: E402
 from netz import adressen  # noqa: E402
 from vorschlaege import Abgelehnt, Vorschlaege  # noqa: E402
@@ -372,10 +372,16 @@ class MobileAccessGramplet(Gramplet):
         gramplet = self
 
         class Handler(http.server.BaseHTTPRequestHandler):
+            timeout = WARTEZEIT_SEKUNDEN  # a connection that sends nothing is closed
+
             def _bearbeiten(self):
-                laenge = int(self.headers.get("Content-Length") or 0)
-                rumpf = self.rfile.read(laenge) if laenge else b""
-                status, obj, kopf = gramplet.im_hauptthread(self.command, self.path, dict(self.headers), rumpf)
+                try:
+                    rumpf = rumpf_lesen(self.headers, self.rfile)
+                except Fehler as e:  # too large or unusable: answer without reading it, then close
+                    self.close_connection = True
+                    status, obj, kopf = e.status, {"error": {"code": e.status, "message": e.text}}, {}
+                else:
+                    status, obj, kopf = gramplet.im_hauptthread(self.command, self.path, dict(self.headers), rumpf)
                 kopf = dict(kopf)
                 if isinstance(obj, (bytes, bytearray)):  # pictures and files
                     daten, art = bytes(obj), kopf.pop("Content-Type", "application/octet-stream")

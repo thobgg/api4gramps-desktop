@@ -78,7 +78,9 @@ die Gramps ohnehin offen hat.
 ## Sicherheit
 
 - Eingeschaltet ist der Dienst in jedem Netz erreichbar, mit dem der Rechner verbunden ist. Ohne den Code aus dem
-  Gramplet kommt niemand hinein, und jeder Code gilt nur für eine Anmeldung.
+  Gramplet kommt niemand hinein, und jeder Code gilt nur für eine Anmeldung. Ohne Anmeldung nennt der Dienst nicht
+  einmal den Namen des Stammbaums.
+- Ein gekoppeltes Handy sieht den ganzen Stammbaum, auch Datensätze, die in Gramps als privat markiert sind.
 - Kein Anmelde-Token liegt im Klartext auf der Platte. Das Gramplet speichert von jedem Handy nur einen Fingerabdruck
   (SHA-256) des Erneuerungs-Tokens, im selben Ordner wie die Vorschläge. Das Zugangs-Token gilt 15 Minuten und liegt
   nur im Speicher, wie bei Gramps Web.

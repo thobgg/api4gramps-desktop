@@ -72,7 +72,9 @@ already has open.
 ## Security
 
 - When switched on, the service is reachable in every network the computer is connected to. Nobody gets in without
-  the code shown in the gramplet, and each code works for one login only.
+  the code shown in the gramplet, and each code works for one login only. Without signing in, the service does not
+  even name the family tree.
+- A paired phone sees the whole family tree, including records marked as private in Gramps.
 - No sign-in token is stored in plain text. The gramplet keeps only a fingerprint (SHA-256) of each phone's renewal
   token, in the same folder as the proposals. The access token is valid for 15 minutes and kept in memory only, as in
   Gramps Web.

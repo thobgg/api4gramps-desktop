@@ -21,6 +21,7 @@ Tests for paired phones (sign-in kept across restarts of Gramps). Needs no famil
 
 Run: python3 -m unittest tests/test_kopplungen.py
 """
+import io
 import json
 import os
 import shutil
@@ -32,7 +33,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 
 import kopplungen as kmod  # noqa: E402
 from kopplungen import Kopplungen  # noqa: E402
-from webapi import Dienst, Fehler  # noqa: E402
+from webapi import MAX_RUMPF, Dienst, Fehler, rumpf_lesen  # noqa: E402
 
 GWAND = "gwAnd/1.5.1 (Android 16)"
 
@@ -137,6 +138,35 @@ class KopplungenTest(unittest.TestCase):
         self.assertEqual(self.anfrage("POST", "/api/token/refresh/", "falsch")[0], 401)
         self.assertEqual(self.anfrage("POST", "/api/token/refresh/")[0], 401)
         self.assertEqual(self.anfrage("GET", "/api/users/-/")[0], 401)
+
+    def test_ohne_anmeldung_kein_name_des_baums(self):
+        """Like Gramps Web: /api/metadata/ names the tree and its size, so it needs a sign-in."""
+        self.assertEqual(self.anfrage("GET", "/api/metadata/")[0], 401)
+        self.assertEqual(self.anfrage("GET", "/api/metadata/", "falsch")[0], 401)
+
+
+class RumpfTest(unittest.TestCase):
+    def lesen(self, laenge, inhalt=b""):
+        return rumpf_lesen({} if laenge is None else {"Content-Length": laenge}, io.BytesIO(inhalt))
+
+    def test_liest_genau_die_angegebene_laenge(self):
+        self.assertEqual(self.lesen("5", b"hallo welt"), b"hallo")
+        self.assertEqual(self.lesen(None, b"x"), b"")
+        self.assertEqual(self.lesen("0", b"x"), b"")
+        self.assertEqual(len(self.lesen(str(MAX_RUMPF), b"x" * MAX_RUMPF)), MAX_RUMPF)
+
+    def test_zu_gross_wird_nicht_gelesen(self):
+        strom = io.BytesIO(b"x" * 10)
+        with self.assertRaises(Fehler) as f:
+            rumpf_lesen({"Content-Length": str(MAX_RUMPF + 1)}, strom)
+        self.assertEqual(f.exception.status, 413)
+        self.assertEqual(strom.tell(), 0)
+
+    def test_unbrauchbare_laenge(self):
+        for wert in ("abc", "-1", "1.5", "0x10"):
+            with self.assertRaises(Fehler) as f:
+                self.lesen(wert)
+            self.assertEqual(f.exception.status, 400, wert)
 
 
 if __name__ == "__main__":
