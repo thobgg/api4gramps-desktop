@@ -30,6 +30,7 @@ einem Entwicklungsstand von gwAnd nach 1.6.0 getestet, der auch anzeigt, was in 
   Passwort. Der Code gilt für eine Anmeldung, danach zeigt Gramps einen neuen.
 - Hat der Rechner mehrere Netze (Kabel und WLAN, Tethering), bietet das Gramplet die Auswahl „Adresse für das
   Handy“; der QR-Code folgt ihr.
+- Ein kurzes Video zeigt das Koppeln Schritt für Schritt (englisch): <https://youtu.be/SGdOvI5Fg6I>
 - Ein gekoppeltes Handy bleibt angemeldet, auch nach einem Neustart von Gramps. Das Gramplet führt es unter
   „Gekoppelte Handys“; „Trennen“ beendet seine Anmeldung sofort. Ein Handy, das 90 Tage nicht benutzt wurde, wird
   von selbst getrennt.

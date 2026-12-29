@@ -30,6 +30,7 @@ does not show that list yet.
   one login, then Gramps shows a new one.
 - If the computer has several networks (cable and Wi-Fi, tethering), the gramplet offers a choice "Address for the
   phone"; the QR code follows it.
+- A short video shows the pairing step by step: <https://youtu.be/SGdOvI5Fg6I>
 - A paired phone stays signed in, also after restarting Gramps. The gramplet lists it under "Paired phones";
   "Disconnect" ends its sign-in at once. A phone unused for 90 days is disconnected automatically.
 - gwAnd shows the open family tree as in Gramps Web: tree and fan chart, people list with name search, profiles
