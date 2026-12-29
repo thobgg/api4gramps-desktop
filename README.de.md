@@ -16,11 +16,12 @@ Kein offizielles Projekt von Gramps oder Gramps Web.
 
 Die Bilder zeigen den erfundenen Demo-Baum „Falkenrath“ (CC0) auf einem Tablet.
 
-**Stand: Vorschau.** Version 0.5.0 getestet unter Linux mit Gramps 6.0.6 und einem Handy, Version 0.1.0 auch unter
+**Stand: Vorschau.** Version 0.5.1 getestet unter Linux mit Gramps 6.0.6 und einem Handy, Version 0.1.0 auch unter
 Windows mit Gramps 6.0.8. Verbinden per QR-Code braucht gwAnd ab Version 1.5. Empfohlen ist gwAnd ab 1.5.2: Ältere
 Fassungen zeigen nach dem Trennen eines Handys einen Fehler statt der Anmeldung. Vorschläge für Familien brauchen
-gwAnd ab 1.6.1, das auch anzeigt, was in Gramps Desktop noch wartet; getestet wurden sie mit einem Entwicklungsstand
-kurz vor 1.6.1.
+gwAnd ab 1.6.1, das auch anzeigt, was in Gramps Desktop noch wartet. Orte, Quellen und Archive brauchen gwAnd ab
+1.6.2 und Mobile Access ab 0.5.1; getestet wurden sie mit einem Entwicklungsstand von gwAnd 1.6.2 und dem Testserver
+dieses Repositorys, noch nicht in Gramps selbst mit einem Handy.
 
 ## So funktioniert es
 
@@ -33,7 +34,8 @@ kurz vor 1.6.1.
 - Ein kurzes Video zeigt das Koppeln Schritt für Schritt (englisch): <https://youtu.be/SGdOvI5Fg6I>
 - Ein gekoppeltes Handy bleibt angemeldet, auch nach einem Neustart von Gramps. Das Gramplet führt es unter
   „Gekoppelte Handys“; „Trennen“ beendet seine Anmeldung sofort. Ein Handy, das 90 Tage nicht benutzt wurde, wird
-  von selbst getrennt.
+  von selbst getrennt. Wird ein Handy erneut gekoppelt, ersetzt es seinen früheren Eintrag (gwAnd ab 1.6.2; davor
+  kommt mit jedem Koppeln ein Eintrag hinzu).
 - gwAnd zeigt den geöffneten Stammbaum wie bei Gramps Web: Baum und Fächer, Personenliste mit Namenssuche, Profile
   mit Lebenslauf und Familie, Fotos und Jahrestage.
 - Schreiben geht nur als Vorschlag: Eine Änderung aus gwAnd erscheint im Gramplet in einer Liste, mit altem und
@@ -91,9 +93,9 @@ die Gramps ohnehin offen hat.
 
 ## Grenzen
 
-- Orte, Quellen, Archive, Zitate und Notizen lassen sich lesen (noch nicht in einer veröffentlichten Fassung des
-  Gramplets); gwAnd bis 1.6.1 fragt sie bei Gramps Desktop nicht ab und zeigt im Reiter „Mehr“ stattdessen einen
-  Hinweis. Der Änderungsverlauf steht nicht zur Verfügung.
+- Orte, Quellen, Archive, Zitate und Notizen lassen sich lesen, aber nicht ändern. gwAnd zeigt sie ab Version 1.6.2;
+  gwAnd bis 1.6.1 fragt sie bei Gramps Desktop nicht ab und zeigt im Reiter „Mehr“ stattdessen einen Hinweis. Der
+  Änderungsverlauf steht nicht zur Verfügung.
 - Bis ein Vorschlag übernommen ist, zeigt gwAnd den vorigen Stand, und eine neue Person lässt sich noch nicht öffnen
   oder weiter bearbeiten.
 - Handy und Rechner müssen sich gegenseitig erreichen. Gastnetze und viele öffentliche Netze trennen Geräte

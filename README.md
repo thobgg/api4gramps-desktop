@@ -16,11 +16,12 @@ Not an official project of Gramps or Gramps Web.
 
 The pictures show the fictional demo tree "Falkenrath" (CC0) on a tablet.
 
-**Status: preview.** Version 0.5.0 tested on Linux with Gramps 6.0.6 and a phone; version 0.1.0 also on Windows
+**Status: preview.** Version 0.5.1 tested on Linux with Gramps 6.0.6 and a phone; version 0.1.0 also on Windows
 with Gramps 6.0.8. Connecting by QR code needs gwAnd 1.5 or later. gwAnd 1.5.2 or later is recommended: older
 versions show an error instead of the sign-in when a phone is disconnected. Proposals for families need gwAnd 1.6.1
-or later, which also lists what is waiting in Gramps Desktop; they were tested with a development build shortly
-before 1.6.1.
+or later, which also lists what is waiting in Gramps Desktop. Places, sources and repositories need gwAnd 1.6.2 or
+later and Mobile Access 0.5.1 or later; they were tested with a development build of gwAnd 1.6.2 and the test
+server of this repository, not yet inside Gramps with a phone.
 
 ## How it works
 
@@ -32,7 +33,8 @@ before 1.6.1.
   phone"; the QR code follows it.
 - A short video shows the pairing step by step: <https://youtu.be/SGdOvI5Fg6I>
 - A paired phone stays signed in, also after restarting Gramps. The gramplet lists it under "Paired phones";
-  "Disconnect" ends its sign-in at once. A phone unused for 90 days is disconnected automatically.
+  "Disconnect" ends its sign-in at once. A phone unused for 90 days is disconnected automatically. A phone that
+  is paired again replaces its earlier entry (gwAnd 1.6.2 or later; before that every pairing adds an entry).
 - gwAnd shows the open family tree as in Gramps Web: tree and fan chart, people list with name search, profiles
   with life events and family, photos and anniversaries.
 - Writing works only as a proposal: a change from gwAnd appears in a list in the gramplet, with the old and the new
@@ -83,9 +85,9 @@ already has open.
 
 ## Limits
 
-- Places, sources, repositories, citations and notes can be read (not yet in a released version of the gramplet);
-  gwAnd up to 1.6.1 does not ask for them with Gramps Desktop and shows a hint in its "More" tab instead. The
-  history of changes is not available.
+- Places, sources, repositories, citations and notes can be read, but not changed. gwAnd shows them from version
+  1.6.2 on; gwAnd up to 1.6.1 does not ask for them with Gramps Desktop and shows a hint in its "More" tab instead.
+  The history of changes is not available.
 - Until a proposal is accepted, gwAnd shows the previous state, and a new person cannot be opened or edited further.
 - The phone and the computer must be able to reach each other. Guest networks and many public networks keep devices
   apart. USB and Bluetooth tethering of the phone work as well (tested with one phone): choose the address of that
