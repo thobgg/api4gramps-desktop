@@ -32,6 +32,7 @@ inactivity, and the server may revoke them.
 import hashlib
 import json
 import os
+import re
 import secrets
 import time
 
@@ -39,6 +40,7 @@ from vorschlaege import _sicher_schreiben
 
 ZUGANG_SEKUNDEN = 15 * 60          # like Gramps Web (JWT_ACCESS_TOKEN_EXPIRES)
 UNBENUTZT_SEKUNDEN = 90 * 86400    # RFC 9700 4.14.2: expire after inactivity; length is the server's choice
+KENNUNG = re.compile(r"[A-Za-z0-9-]{8,64}")  # device id of gwAnd: letters, digits, hyphens (a UUID)
 ZULETZT_SPEICHERN_SEKUNDEN = 3600  # "last used" is written at most hourly (refresh runs every 15 minutes)
 
 
@@ -84,12 +86,21 @@ class Kopplungen:
         return next((k for k in self.alle if secrets.compare_digest(k["hash"], h)), None)
 
     # ── use ─────────────────────────────────────────────────────────────
-    def koppeln(self, geraet):
-        """After a correct one-time code: -> (access token, refresh token)."""
+    def koppeln(self, geraet, kennung=None):
+        """
+        After a correct one-time code: -> (access token, refresh token). `kennung` is the random id gwAnd creates once
+        per installation (header X-Device-Id): a phone that pairs again replaces its earlier entry instead of adding
+        another one. Without a usable id every pairing is an entry of its own, as before.
+        """
         jetzt = self.jetzt()
         refresh = secrets.token_urlsafe(32)
         k = {"id": secrets.token_hex(8), "hash": _hash(refresh), "geraet": (geraet or "")[:100],
              "gekoppelt": jetzt, "zuletzt": jetzt}
+        if isinstance(kennung, str) and KENNUNG.fullmatch(kennung):
+            k["kennung"] = kennung
+            alt = {a["id"] for a in self.alle if a.get("kennung") == kennung}
+            self.alle = [a for a in self.alle if a["id"] not in alt]
+            self.zugaenge = {h: e for h, e in self.zugaenge.items() if e[0] not in alt}
         self.alle.append(k)
         self._speichern()
         return self._zugang(k), refresh

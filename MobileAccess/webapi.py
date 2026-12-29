@@ -691,7 +691,8 @@ class Dienst:
                 raise Fehler(400, "Invalid JSON")
             if not secrets.compare_digest(daten["password"].encode(), self.passwort.encode()):
                 raise Fehler(403, "Forbidden")
-            zugang, refresh = self.kopplungen.koppeln(kopf.get("User-Agent", ""))
+            klein = {k.lower(): v for k, v in kopf.items()}  # names of headers come in any case
+            zugang, refresh = self.kopplungen.koppeln(klein.get("user-agent", ""), klein.get("x-device-id"))
             if self.nach_anmeldung:
                 self.nach_anmeldung()
             return 200, {"access_token": zugang, "refresh_token": refresh}, {}

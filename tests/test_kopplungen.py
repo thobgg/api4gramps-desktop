@@ -59,8 +59,10 @@ class KopplungenTest(unittest.TestCase):
         """Like a restart of Gramps: new objects, same folder."""
         return Dienst(None, "code", "Baum", None, Kopplungen(self.ordner, jetzt=self.uhr))
 
-    def anfrage(self, methode, pfad, token=None, rumpf=None, dienst=None):
+    def anfrage(self, methode, pfad, token=None, rumpf=None, dienst=None, kennung=None):
         kopf = {"User-Agent": GWAND}
+        if kennung:
+            kopf["x-device-id"] = kennung
         if token:
             kopf["Authorization"] = f"Bearer {token}"
         try:
@@ -68,8 +70,8 @@ class KopplungenTest(unittest.TestCase):
         except Fehler as e:
             return e.status, {}
 
-    def koppeln(self, dienst=None):
-        status, a = self.anfrage("POST", "/api/token/", rumpf={"password": "code"}, dienst=dienst)
+    def koppeln(self, dienst=None, kennung=None):
+        status, a = self.anfrage("POST", "/api/token/", rumpf={"password": "code"}, dienst=dienst, kennung=kennung)
         self.assertEqual(status, 200)
         return a["access_token"], a["refresh_token"]
 
@@ -138,6 +140,30 @@ class KopplungenTest(unittest.TestCase):
         self.assertEqual(self.anfrage("POST", "/api/token/refresh/", "falsch")[0], 401)
         self.assertEqual(self.anfrage("POST", "/api/token/refresh/")[0], 401)
         self.assertEqual(self.anfrage("GET", "/api/users/-/")[0], 401)
+
+    def test_dasselbe_handy_ersetzt_seinen_eintrag(self):
+        a, b = "3f2b8c1e-7a44-4d0e-9a51-0c6f2d9e1b77", "9d1c7e52-0b3a-4f6e-8c2d-5a4b3c2d1e0f"
+        zugang1, refresh1 = self.koppeln(kennung=a)
+        zugang_b, _ = self.koppeln(kennung=b)
+        zugang2, refresh2 = self.koppeln(kennung=a)
+        self.assertEqual(len(self.dienst.kopplungen.alle), 2)
+        self.assertEqual(self.anfrage("GET", "/api/users/-/", zugang1)[0], 401)   # der alte Zugang dieses Handys ist weg
+        self.assertEqual(self.anfrage("POST", "/api/token/refresh/", refresh1)[0], 401)
+        self.assertEqual(self.anfrage("GET", "/api/users/-/", zugang2)[0], 200)
+        self.assertEqual(self.anfrage("POST", "/api/token/refresh/", refresh2)[0], 200)
+        self.assertEqual(self.anfrage("GET", "/api/users/-/", zugang_b)[0], 200)  # das andere Handy bleibt
+        neu = self.neuer_dienst()  # auch nach einem Neustart von Gramps
+        self.koppeln(dienst=neu, kennung=a)
+        self.assertEqual(len(neu.kopplungen.alle), 2)
+
+    def test_ohne_oder_mit_unbrauchbarer_kennung_wie_bisher(self):
+        self.koppeln()
+        self.koppeln()
+        for unbrauchbar in ("kurz", "x" * 65, "mit leerzeichen 12345", "../../etc/passwd"):
+            self.koppeln(kennung=unbrauchbar)
+            self.koppeln(kennung=unbrauchbar)
+        self.assertEqual(len(self.dienst.kopplungen.alle), 10)
+        self.assertFalse(any("kennung" in k for k in self.dienst.kopplungen.alle))
 
     def test_ohne_anmeldung_kein_name_des_baums(self):
         """Like Gramps Web: /api/metadata/ names the tree and its size, so it needs a sign-in."""
