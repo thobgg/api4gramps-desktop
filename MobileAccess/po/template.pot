@@ -1,14 +1,14 @@
 # SOME DESCRIPTIVE TITLE.
 # Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
-# This file is distributed under the same license as the PACKAGE package.
+# This file is distributed under the same license as the Mobile Access package.
 # FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
 #
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: PACKAGE VERSION\n"
+"Project-Id-Version: Mobile Access\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 17:32+0100\n"
+"POT-Creation-Date: 2026-12-29 09:28+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -16,6 +16,14 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
+
+#: mobileaccess.gpr.py:4 mobileaccess.gpr.py:13
+msgid "Mobile Access"
+msgstr ""
+
+#: mobileaccess.gpr.py:5
+msgid "Shares the open family tree with the Android app gwAnd in the home network (preview). Changes from the phone arrive as proposals and are saved only after confirmation."
+msgstr ""
 
 #: mobileaccess.py:85
 msgid "Port"
@@ -73,10 +81,7 @@ msgstr ""
 
 #: mobileaccess.py:243
 #, python-brace-format
-msgid ""
-"The phone must be in the same Wi-Fi network; a firewall must allow TCP port "
-"{port} from the home network. The connection is not encrypted, so use it "
-"only in your own home network."
+msgid "The phone must be in the same Wi-Fi network; a firewall must allow TCP port {port} from the home network. The connection is not encrypted, so use it only in your own home network."
 msgstr ""
 
 #: mobileaccess.py:246
@@ -89,10 +94,7 @@ msgid "Or by hand: address {address}, code (as password) {code}"
 msgstr ""
 
 #: mobileaccess.py:248
-msgid ""
-"The code is valid for one login, then a new one appears. A paired phone "
-"stays signed in, also after restarting Gramps, until you disconnect it or it "
-"is unused for 90 days."
+msgid "The code is valid for one login, then a new one appears. A paired phone stays signed in, also after restarting Gramps, until you disconnect it or it is unused for 90 days."
 msgstr ""
 
 #: mobileaccess.py:288
@@ -107,250 +109,330 @@ msgstr ""
 msgid "gwAnd has no access."
 msgstr ""
 
-#: mobileaccess.py:306 mobileaccess.py:486
+#: mobileaccess.py:306 mobileaccess.py:499
 msgid "No family tree open."
 msgstr ""
 
-#: mobileaccess.py:347
+#: mobileaccess.py:351
 #, python-brace-format
 msgid "Port {port} cannot be opened ({error}). Choose another port."
 msgstr ""
 
-#: mobileaccess.py:381
+#: mobileaccess.py:385
 msgid "Accept"
 msgstr ""
 
-#: mobileaccess.py:385
+#: mobileaccess.py:389
 msgid "Discard"
 msgstr ""
 
-#: mobileaccess.py:393
+#: mobileaccess.py:397
 msgid "accepted"
 msgstr ""
 
-#: mobileaccess.py:393
+#: mobileaccess.py:397
 msgid "discarded"
 msgstr ""
 
-#: mobileaccess.py:393
+#: mobileaccess.py:397
 msgid "reverted"
 msgstr ""
 
-#: mobileaccess.py:401 vorschlaege.py:534
+#: mobileaccess.py:398
+msgid "withdrawn by gwAnd"
+msgstr ""
+
+#: mobileaccess.py:406 vorschlaege.py:889
 msgid "Revert"
 msgstr ""
 
-#: mobileaccess.py:405
+#: mobileaccess.py:410
 msgid "Restore"
-msgstr ""
-
-#: mobileaccess.py:440
-#, python-brace-format
-msgid "Not done: {reason}"
 msgstr ""
 
 #: mobileaccess.py:445
 #, python-brace-format
-msgid "Accepted{ids}. To revert: Edit › Undo or History › Revert."
+msgid "Not done: {reason}"
 msgstr ""
 
 #: mobileaccess.py:450
+#, python-brace-format
+msgid "Accepted{ids}. To revert: Edit › Undo or History › Revert."
+msgstr ""
+
+#: mobileaccess.py:455
 msgid "Proposal discarded. It stays in the history and can be restored."
 msgstr ""
 
-#: mobileaccess.py:453
+#: mobileaccess.py:458
 msgid "Proposal restored."
 msgstr ""
 
-#: mobileaccess.py:457
+#: mobileaccess.py:462
 msgid "Reverted. The previous state is back in the family tree."
 msgstr ""
 
-#: mobileaccess.py:500
+#: mobileaccess.py:516
 msgid "Gramps does not respond"
 msgstr ""
 
-#: webapi.py:240
+#: webapi.py:276 webapi.py:297 webapi.py:379
 msgid "This filter is not supported yet"
 msgstr ""
 
-#: webapi.py:379
+#: webapi.py:569
 msgid "With Gramps Desktop, gwAnd cannot propose this yet"
 msgstr ""
 
-#: webapi.py:380
+#: webapi.py:570
 #, python-brace-format
 msgid "Not implemented yet: {request}"
 msgstr ""
 
-#: vorschlaege.py:198
-#, python-brace-format
-msgid "With Gramps Desktop, gwAnd can only propose events so far, not {kind}"
+#: vorschlaege.py:226 vorschlaege.py:238 vorschlaege.py:332 vorschlaege.py:369
+msgid "The new record cannot be read"
 msgstr ""
 
-#: vorschlaege.py:209
+#: vorschlaege.py:242
+#, python-brace-format
+msgid "With Gramps Desktop, gwAnd cannot propose this yet ({kind})"
+msgstr ""
+
+#: vorschlaege.py:245 vorschlaege.py:327
+msgid "The record already exists in the tree (already accepted?)"
+msgstr ""
+
+#: vorschlaege.py:263 vorschlaege.py:284
+#, python-brace-format
+msgid "New place: {name}"
+msgstr ""
+
+#: vorschlaege.py:281
+#, python-brace-format
+msgid "New family: {family}"
+msgstr ""
+
+#: vorschlaege.py:282
+#, python-brace-format
+msgid "children: {names}"
+msgstr ""
+
+#: vorschlaege.py:309
+#, python-brace-format
+msgid "New person: {name}"
+msgstr ""
+
+#: vorschlaege.py:314
+msgid "family without parents"
+msgstr ""
+
+#: vorschlaege.py:329 vorschlaege.py:405 vorschlaege.py:787
+msgid "The place of the proposal is missing in the tree"
+msgstr ""
+
+#: vorschlaege.py:334 vorschlaege.py:342 vorschlaege.py:426 vorschlaege.py:795
+msgid "The event to be linked is missing"
+msgstr ""
+
+#: vorschlaege.py:338 vorschlaege.py:461
+msgid "A person appears twice in the family"
+msgstr ""
+
+#: vorschlaege.py:340 vorschlaege.py:460 vorschlaege.py:801
+msgid "A person of the family is missing in the tree (still waiting as a proposal?)"
+msgstr ""
+
+#: vorschlaege.py:355
+msgid "With Gramps Desktop, gwAnd cannot delete anything"
+msgstr ""
+
+#: vorschlaege.py:367
 msgid "Object not found"
 msgstr ""
 
-#: vorschlaege.py:211
-msgid ""
-"This record was changed in Gramps in the meantime. Please reload and try "
-"again."
+#: vorschlaege.py:371
+msgid "This record was changed in Gramps in the meantime. Please reload and try again."
 msgstr ""
 
-#: vorschlaege.py:214 vorschlaege.py:442
+#: vorschlaege.py:374 vorschlaege.py:780
 msgid "This record cannot be changed from gwAnd safely"
 msgstr ""
 
-#: vorschlaege.py:235
+#: vorschlaege.py:395
 #, python-brace-format
 msgid "This change is not possible with Gramps Desktop yet ({field})"
 msgstr ""
 
-#: vorschlaege.py:244 vorschlaege.py:436 vorschlaege.py:449
-msgid "The place of the proposal is missing in the tree"
-msgstr ""
-
-#: vorschlaege.py:247
+#: vorschlaege.py:412
 #, python-brace-format
-msgid ""
-"A proposal for this record is still waiting in Gramps ({field}). Accept or "
-"discard it first."
+msgid "A proposal for this record is still waiting in Gramps ({field}). Accept or discard it first."
 msgstr ""
 
-#: vorschlaege.py:261 vorschlaege.py:457
-msgid "The event to be linked is missing"
+#: vorschlaege.py:467
+msgid "Replacing a parent in one step is not possible with Gramps Desktop yet; remove first"
 msgstr ""
 
-#: vorschlaege.py:312
-msgid ""
-"This event concerns more than one person or a family; that is not possible "
-"with Gramps Desktop yet"
+#: vorschlaege.py:484
+msgid "Children can only be added, removed or reordered"
 msgstr ""
 
-#: vorschlaege.py:323
+#: vorschlaege.py:502
+msgid "The people involved wait in different proposals. Accept those in Gramps first."
+msgstr ""
+
+#: vorschlaege.py:508
+#, python-brace-format
+msgid "New father in family {family}: {name}"
+msgstr ""
+
+#: vorschlaege.py:509
+#, python-brace-format
+msgid "Father removed from family {family}: {name}"
+msgstr ""
+
+#: vorschlaege.py:510
+#, python-brace-format
+msgid "New mother in family {family}: {name}"
+msgstr ""
+
+#: vorschlaege.py:511
+#, python-brace-format
+msgid "Mother removed from family {family}: {name}"
+msgstr ""
+
+#: vorschlaege.py:518
+#, python-brace-format
+msgid "New child in family {family}: {name}"
+msgstr ""
+
+#: vorschlaege.py:522
+#, python-brace-format
+msgid "Child removed from family {family}: {name}"
+msgstr ""
+
+#: vorschlaege.py:525
+#, python-brace-format
+msgid "Children of family {family} reordered: {names}"
+msgstr ""
+
+#: vorschlaege.py:646
+msgid "This event concerns more than one person or a family; that is not possible with Gramps Desktop yet"
+msgstr ""
+
+#: vorschlaege.py:657
 msgid "Name"
 msgstr ""
 
-#: vorschlaege.py:323
+#: vorschlaege.py:657
 msgid "Gender"
 msgstr ""
 
-#: vorschlaege.py:323
+#: vorschlaege.py:657
 msgid "Type"
 msgstr ""
 
-#: vorschlaege.py:323
+#: vorschlaege.py:657
 msgid "Date"
 msgstr ""
 
-#: vorschlaege.py:324
+#: vorschlaege.py:658
 msgid "Place"
 msgstr ""
 
-#: vorschlaege.py:324
+#: vorschlaege.py:658
 msgid "Description"
 msgstr ""
 
-#: vorschlaege.py:324
+#: vorschlaege.py:658
 msgid "Events"
 msgstr ""
 
-#: vorschlaege.py:325
+#: vorschlaege.py:659
 msgid "Birth"
 msgstr ""
 
-#: vorschlaege.py:325
+#: vorschlaege.py:659
 msgid "Death"
 msgstr ""
 
-#: vorschlaege.py:334
+#: vorschlaege.py:659
+msgid "Father"
+msgstr ""
+
+#: vorschlaege.py:660
+msgid "Mother"
+msgstr ""
+
+#: vorschlaege.py:660
+msgid "Children"
+msgstr ""
+
+#: vorschlaege.py:669
 msgid "female"
 msgstr ""
 
-#: vorschlaege.py:334
+#: vorschlaege.py:669
 msgid "male"
 msgstr ""
 
-#: vorschlaege.py:334
+#: vorschlaege.py:669
 msgid "unknown"
 msgstr ""
 
-#: vorschlaege.py:339 vorschlaege.py:370
+#: vorschlaege.py:674 vorschlaege.py:705
 msgid "without date"
 msgstr ""
 
-#: vorschlaege.py:341
+#: vorschlaege.py:676
 msgid "empty"
 msgstr ""
 
-#: vorschlaege.py:344
+#: vorschlaege.py:679
 msgid "no place"
 msgstr ""
 
-#: vorschlaege.py:355 vorschlaege.py:388
+#: vorschlaege.py:690 vorschlaege.py:726
 msgid "Age"
 msgstr ""
 
-#: vorschlaege.py:385
+#: vorschlaege.py:723
 #, python-brace-format
 msgid "New event: {event}"
 msgstr ""
 
-#: vorschlaege.py:386
+#: vorschlaege.py:724
 msgid "Link existing event"
 msgstr ""
 
-#: vorschlaege.py:390
+#: vorschlaege.py:728
 #, python-brace-format
 msgid "{field}: {count} added"
 msgstr ""
 
-#: vorschlaege.py:392
+#: vorschlaege.py:730
 #, python-brace-format
 msgid "{field}: {old} → {new}"
 msgstr ""
 
-#: vorschlaege.py:416
+#: vorschlaege.py:754
 #, python-brace-format
-msgid ""
-"{name} is open in an edit window in Gramps. Close it first, otherwise saving "
-"it would overwrite the change."
+msgid "{name} is open in an edit window in Gramps. Close it first, otherwise saving it would overwrite the change."
 msgstr ""
 
-#: vorschlaege.py:433
-msgid "The record already exists in the tree (already accepted?)"
-msgstr ""
-
-#: vorschlaege.py:439
+#: vorschlaege.py:777
 #, python-brace-format
 msgid "{name} no longer exists in the tree"
 msgstr ""
 
-#: vorschlaege.py:452
+#: vorschlaege.py:790 vorschlaege.py:803
 #, python-brace-format
-msgid ""
-"Changed in Gramps in the meantime ({field}); not accepted to avoid "
-"overwriting it"
+msgid "Changed in Gramps in the meantime ({field}); not accepted to avoid overwriting it"
 msgstr ""
 
-#: vorschlaege.py:526
+#: vorschlaege.py:881
 msgid "No log entry for this proposal"
 msgstr ""
 
-#: vorschlaege.py:533
-msgid ""
-"Changed in Gramps since it was accepted; not reverted to avoid losing that "
-"change"
-msgstr ""
-
-#: mobileaccess.gpr.py:4 mobileaccess.gpr.py:13
-msgid "Mobile Access"
-msgstr ""
-
-#: mobileaccess.gpr.py:5
-msgid ""
-"Shares the open family tree with the Android app gwAnd in the home network "
-"(preview). Changes from the phone arrive as proposals and are saved only "
-"after confirmation."
+#: vorschlaege.py:888
+msgid "Changed in Gramps since it was accepted; not reverted to avoid losing that change"
 msgstr ""

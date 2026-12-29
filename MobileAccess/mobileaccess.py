@@ -394,7 +394,8 @@ class MobileAccessGramplet(Gramplet):
             zeile.pack_start(ja, False, False, 0)
             zeile.pack_start(nein, False, False, 0)
             self.listbox.add(zeile)
-        status_text = {"uebernommen": _("accepted"), "verworfen": _("discarded"), "zurueckgeholt": _("reverted")}
+        status_text = {"uebernommen": _("accepted"), "verworfen": _("discarded"), "zurueckgeholt": _("reverted"),
+                       "zurueckgenommen": _("withdrawn by gwAnd")}
         for v in reversed((v_alle.verlauf if v_alle else [])[-20:]):
             zeile = Gtk.Box(spacing=6)
             text = Gtk.Label(label=f"{v.get('erledigt', '')}  {status_text.get(v['status'], v['status'])}: "
@@ -483,8 +484,16 @@ class MobileAccessGramplet(Gramplet):
     def im_hauptthread(self, methode, pfad, kopf, rumpf):
         fertig = threading.Event()
         ergebnis = {}
+        # Entweder beginnt die Anfrage im Hauptthread oder sie wird nach Ablauf der Wartezeit verworfen, nie beides:
+        # sonst bekäme gwAnd einen Fehler gemeldet und der Vorschlag würde später trotzdem gespeichert.
+        schloss = threading.Lock()
+        stand = {"begonnen": False, "verworfen": False}
 
         def ausfuehren():
+            with schloss:
+                if stand["verworfen"]:
+                    return False
+                stand["begonnen"] = True
             try:
                 if not self.dbstate.db.is_open():
                     raise Fehler(503, _("No family tree open."))
@@ -501,5 +510,9 @@ class MobileAccessGramplet(Gramplet):
 
         GLib.idle_add(ausfuehren)
         if not fertig.wait(30):
-            return 504, {"error": {"code": 504, "message": _("Gramps does not respond")}}, {}
+            with schloss:
+                stand["verworfen"] = not stand["begonnen"]
+            if stand["verworfen"]:
+                return 504, {"error": {"code": 504, "message": _("Gramps does not respond")}}, {}
+            fertig.wait()  # läuft schon im Hauptthread: das echte Ergebnis abwarten
         return ergebnis["r"]

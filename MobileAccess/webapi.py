@@ -317,6 +317,25 @@ def personen_nach_regeln(db, regeln):
     return [h for h in alle if h in treffer]
 
 
+def _json(rumpf):
+    """Rumpf einer Anfrage als JSON; Unlesbares ist ein Fehler des Aufrufers (400), kein Fehler des Dienstes."""
+    try:
+        return json.loads(rumpf or b"null")
+    except ValueError:
+        raise Fehler(400, "Invalid JSON")
+
+
+def _seite(q, gesamt):
+    """(Seite, Größe) aus page und pagesize; ohne pagesize alles auf einer Seite."""
+    try:
+        seite, groesse = int(q.get("page", 1)), int(q.get("pagesize", 0) or gesamt or 1)
+    except ValueError:
+        raise Fehler(400, "Invalid page or pagesize")
+    if seite < 1 or groesse < 1:
+        raise Fehler(400, "Invalid page or pagesize")
+    return seite, groesse
+
+
 def _schluessel(d, keys):
     if not keys:
         return d
@@ -335,7 +354,7 @@ def personen_liste(db, q):
     elif sortierung == "name":
         personen.sort(key=lambda p: namen.sort_string(p.get_primary_name()))
     gesamt = len(personen)
-    seite, groesse = int(q.get("page", 1)), int(q.get("pagesize", 0) or gesamt or 1)
+    seite, groesse = _seite(q, gesamt)
     personen = personen[(seite - 1) * groesse: seite * groesse]
     aus = []
     for p in personen:
@@ -351,7 +370,10 @@ def personen_liste(db, q):
 def familien_liste(db, q):
     """Families by handle (MatchesQuery 'handle in [...]', as gwAnd asks for marriage dates in the tree) or all."""
     if "rules" in q:
-        r = json.loads(q["rules"])
+        try:
+            r = json.loads(q["rules"])
+        except ValueError:
+            raise Fehler(400, "Invalid rules")
         regeln = r.get("rules", [])
         if len(regeln) != 1 or regeln[0].get("name") != "MatchesQuery" or r.get("invert"):
             raise Fehler(400, _("This filter is not supported yet"))
@@ -360,7 +382,7 @@ def familien_liste(db, q):
     else:
         familien = list(db.iter_families())
     gesamt = len(familien)
-    seite, groesse = int(q.get("page", 1)), int(q.get("pagesize", 0) or gesamt or 1)
+    seite, groesse = _seite(q, gesamt)
     aus = []
     for fam in familien[(seite - 1) * groesse: seite * groesse]:
         d = roh(fam)
@@ -375,7 +397,7 @@ def medien_liste(db, q):
     if q.get("sort", "") == "-change":
         alle.sort(key=lambda m: -m.change)
     gesamt = len(alle)
-    seite, groesse = int(q.get("page", 1)), int(q.get("pagesize", 0) or gesamt or 1)
+    seite, groesse = _seite(q, gesamt)
     return [_schluessel(roh(m), q.get("keys")) for m in alle[(seite - 1) * groesse: seite * groesse]], gesamt
 
 
@@ -428,8 +450,10 @@ class Dienst:
         q = {k: v[0] for k, v in parse_qs(u.query).items()}
         p = u.path.rstrip("/") + "/"
         if p == "/api/token/" and methode == "POST":
-            daten = json.loads(rumpf or b"{}")
-            if not secrets.compare_digest(daten.get("password", ""), self.passwort):
+            daten = _json(rumpf)
+            if not isinstance(daten, dict) or not isinstance(daten.get("password"), str):
+                raise Fehler(400, "Invalid JSON")
+            if not secrets.compare_digest(daten["password"].encode(), self.passwort.encode()):
                 raise Fehler(403, "Forbidden")
             zugang, refresh = self.kopplungen.koppeln(kopf.get("User-Agent", ""))
             if self.nach_anmeldung:
@@ -482,6 +506,18 @@ class Dienst:
         if p == "/api/families/" and methode == "GET":
             aus, gesamt = familien_liste(db, q)
             return 200, aus, {"X-Total-Count": str(gesamt)}
+        m = re.fullmatch(r"/api/families/([0-9a-f]+)/", p)
+        if m and methode == "GET":  # gwAnd holt eine Familie frisch, bevor es sie ändert
+            if not db.has_family_handle(m.group(1)):
+                raise Fehler(404, "Not found")
+            familie = db.get_family_from_handle(m.group(1))
+            d = roh(familie)
+            if q.get("profile"):
+                d["profile"] = familie_profil(db, familie)
+            return 200, d, {}
+        if p == "/api/desktop/proposals/" and methode == "GET":
+            # Eigene Erweiterung (kein Gegenstück in Gramps Web): was noch in Gramps Desktop auf „Übernehmen“ wartet
+            return 200, self.vorschlaege.wartende(db) if self.vorschlaege is not None else [], {}
         if p == "/api/media/" and methode == "GET":
             aus, gesamt = medien_liste(db, q)
             return 200, aus, {"X-Total-Count": str(gesamt)}
@@ -511,15 +547,20 @@ class Dienst:
             if not db.has_event_handle(m.group(1)):
                 raise Fehler(404, "Not found")
             return 200, roh(db.get_event_from_handle(m.group(1))), {}
-        if self.vorschlaege is not None and methode in ("POST", "PUT"):
+        if self.vorschlaege is not None and methode in ("POST", "PUT", "DELETE"):
             try:
                 if p == "/api/objects/" and methode == "POST":
-                    return 201, self.vorschlaege.objekte_anlegen(json.loads(rumpf)), {}
+                    return 201, self.vorschlaege.objekte_anlegen(db, _json(rumpf)), {}
                 m = re.fullmatch(r"/api/(people|events|families)/([0-9a-f]+)/", p)
                 if m and methode == "PUT":
-                    neu = json.loads(rumpf)
+                    neu = _json(rumpf)
                     self.vorschlaege.aendern(db, m.group(1), m.group(2), neu)
                     return 200, neu, {}
+                m = re.fullmatch(r"/api/(?:people|events|families|places)/([0-9a-f]+)/", p)
+                if m and methode == "DELETE":
+                    # gwAnd nimmt so neue Objekte zurück, wenn der zweite Schritt eines Vorgangs scheitert
+                    self.vorschlaege.loeschen(m.group(1))
+                    return 200, [], {}
             except Konflikt as e:
                 raise Fehler(409, str(e))
             except Abgelehnt as e:
@@ -535,7 +576,8 @@ class Dienst:
             "default_person": db.get_default_handle(),
             "gramps": {"version": "desktop"},
             "gramps_webapi": {"schema": "3.26.0", "version": "3.26.0"},  # gwAnd prüft auf Version 3
-            "server": {"name": "api4gramps-desktop"},
+            # features: was gwAnd über Gramps Web hinaus abfragen kann (proposals = /api/desktop/proposals/)
+            "server": {"name": "api4gramps-desktop", "features": ["proposals"]},
             "locale": {"lang": "de_DE", "language": "de"},
             "object_counts": {"people": db.get_number_of_people(), "events": db.get_number_of_events(),
                               "families": db.get_number_of_families(), "media": db.get_number_of_media(),

@@ -32,15 +32,23 @@ from uebersetzung import _
 
 # Was gwAnd derzeit vorschlagen darf: Klasse -> Feld -> erlaubte Arten. Alles andere lehnt das Gramplet ab.
 # Stufe 1: Änderungen an EINER Person und an Ereignissen, die nur sie betreffen (Name, Geschlecht, Ereignisse
-# anlegen, ändern, verschieben, Alter am Verweis). Familien, geteilte Ereignisse, Löschen: später.
+# anlegen, ändern, verschieben, Alter am Verweis).
+# Stufe 2: neue Personen, Familien und Orte (nur Name); an Familien: Elternteil eintragen oder lösen, Kinder anhängen,
+# lösen, umordnen, Familienereignis anhängen. Geteilte Ereignisse, Löschen, Zusammenführen: später.
 ERLAUBT = {
     "Person": {"event_ref_list": {"anhaengen", "setzen"}, "birth_ref_index": {"setzen"},
                "death_ref_index": {"setzen"}, "primary_name": {"setzen"}, "gender": {"setzen"}},
     "Event": {"type": {"setzen"}, "date": {"setzen"}, "place": {"setzen"}, "description": {"setzen"}},
+    "Family": {"father_handle": {"setzen"}, "mother_handle": {"setzen"}, "child_ref_list": {"anhaengen", "setzen"},
+               "event_ref_list": {"anhaengen"}},
 }
 UNSICHTBAR = {"birth_ref_index", "death_ref_index"}  # ergeben sich aus der Liste der Ereignisse
-NEU_ERLAUBT = {"Event"}
-ART_ZU_KLASSE = {"people": "Person", "events": "Event", "families": "Family"}
+NEU_ERLAUBT = {"Event", "Person", "Family", "Place"}
+REIHENFOLGE = ["Place", "Event", "Person", "Family"]  # beim Anlegen; ein Objekt verweist nur auf frühere
+ART_ZU_KLASSE = {"people": "Person", "events": "Event", "families": "Family", "places": "Place"}
+AENDERBAR = {"people", "events", "families"}
+OFFEN_FRIST = 3600  # Sekunden: ein neues Ereignis oder ein neuer Ort, den danach kein Vorschlag verwendet, verfällt
+ELTERN = (("father_handle", True), ("mother_handle", False))
 NUR_LESEN = {"change", "handle", "profile", "extended", "backlinks"}
 
 
@@ -130,7 +138,10 @@ class Vorschlaege:
         os.makedirs(self.ordner, exist_ok=True)
         self.datei = os.path.join(self.ordner, "vorschlaege.json")
         self.protokoll = os.path.join(self.ordner, "protokoll.jsonl")
-        self.offen_objekte = {}  # Handle -> Objekt aus POST, wartet auf das PUT, das es einhängt (nur im Speicher)
+        # Handle -> {"daten": Objekt aus POST, "zeit": Eingang}: neue Ereignisse und Orte warten auf den Schreibwunsch,
+        # der sie einhängt (nur im Speicher, Verfall nach OFFEN_FRIST)
+        self.offen_objekte = {}
+        self.jetzt = time.time
         self.alle = []
         if os.path.exists(self.datei):
             with open(self.datei, encoding="utf-8") as f:
@@ -191,22 +202,171 @@ class Vorschlaege:
         os.replace(alt_datei, alt_datei + ".uebernommen")
 
     # ── von gwAnd ─────────────────────────────────────────────────────────
-    def objekte_anlegen(self, objekte):
-        aus = []
+    def _verfall(self):
+        grenze = self.jetzt() - OFFEN_FRIST
+        self.offen_objekte = {h: e for h, e in self.offen_objekte.items() if e["zeit"] >= grenze}
+
+    def _offen(self, handle):
+        e = self.offen_objekte.get(handle)
+        return e["daten"] if e else None
+
+    def _vorschlag_mit_neuem(self, handle, status=("offen",)):
+        """Vorschlag, der das Objekt mit diesem Handle neu anlegt, sonst None."""
+        return next((v for v in self.alle if v["status"] in status
+                     and any(o["neu"] and o["handle"] == handle for o in v["objekte"])), None)
+
+    @staticmethod
+    def _neu_objekt(klasse, daten):
+        """Gramps-Objekt aus der Form, die gwAnd schickt; fehlende Felder bekommen die Vorgabe von Gramps."""
+        try:
+            obj = data_to_object(zurueck(daten, schema_von(klasse)))
+        except Exception:
+            obj = None
+        if obj is None or obj.__class__.__name__ != klasse:
+            raise Abgelehnt(_("The new record cannot be read"))
+        return obj
+
+    def objekte_anlegen(self, db, objekte):
+        """
+        POST /api/objects/ von gwAnd. Ereignisse und Orte allein warten auf den Schreibwunsch, der sie einhängt.
+        Eine neue Person oder Familie wird sofort ein Vorschlag: gwAnd schickt für eine Person ohne Verwandtschaft
+        nichts weiter, und ob noch eine Änderung an einer Familie folgt, ist hier nicht zu erkennen (dann wird
+        derselbe Vorschlag erweitert, siehe aendern).
+        """
+        self._verfall()
+        if not isinstance(objekte, list) or not all(isinstance(o, dict) and o.get("handle") for o in objekte):
+            raise Abgelehnt(_("The new record cannot be read"))
         for o in objekte:
-            if o.get("_class") not in NEU_ERLAUBT:
-                raise Abgelehnt(_("With Gramps Desktop, gwAnd can only propose events so far, not {kind}").format(
-                    kind=o.get("_class")))
-            self.offen_objekte[o["handle"]] = o
-            aus.append({"type": "add", "handle": o["handle"], "_class": o["_class"], "new": {"gramps_id": ""}})
-        return aus
+            klasse = o.get("_class")
+            if klasse not in NEU_ERLAUBT:
+                raise Abgelehnt(_("With Gramps Desktop, gwAnd cannot propose this yet ({kind})").format(kind=klasse))
+            if (_holen(db, klasse, o["handle"]) is not None or o["handle"] in self.offen_objekte
+                    or self._vorschlag_mit_neuem(o["handle"])):
+                raise Konflikt(_("The record already exists in the tree (already accepted?)"))
+            self._neu_objekt(klasse, o)
+        if any(o["_class"] in ("Person", "Family") for o in objekte):
+            self._vorschlag_aus_neuen(db, objekte)
+        else:
+            for o in objekte:
+                self.offen_objekte[o["handle"]] = {"daten": o, "zeit": self.jetzt()}
+        return [{"type": "add", "handle": o["handle"], "_class": o["_class"], "new": {"gramps_id": ""}}
+                for o in objekte]
+
+    def _mit_orten(self, eintraege):
+        """Neue Orte, die auf ihren Verwender warten, kommen in denselben Vorschlag wie das Ereignis, das sie nennt."""
+        da = {e["handle"] for e in eintraege}
+        for e in list(eintraege):
+            ort = e["daten"].get("place") if e["neu"] and e["klasse"] == "Event" else (
+                e["felder"].get("place", {}).get("neu") if not e["neu"] and e["klasse"] == "Event" else None)
+            if ort and ort not in da and self._offen(ort):
+                eintraege.insert(0, {"klasse": "Place", "handle": ort, "neu": True, "daten": self._offen(ort),
+                                     "text": [_("New place: {name}").format(name=self._ortsname(self._offen(ort)))]})
+                da.add(ort)
+        return eintraege
+
+    def _vorschlag_aus_neuen(self, db, objekte):
+        eintraege = self._mit_orten([{"klasse": o["_class"], "handle": o["handle"], "neu": True, "daten": o}
+                                    for o in objekte])
+        v = {"id": uuid.uuid4().hex, "zeit": _jetzt(), "status": "offen", "titel": "", "objekte": eintraege}
+        grund = self._neue_pruefen(db, v)
+        if grund:
+            raise Abgelehnt(grund)
+        for e in eintraege:
+            if e["klasse"] == "Person":
+                e["name"] = self._name(db, v, e["handle"])
+                e["text"] = [self._person_zeile(v, e)]
+            elif e["klasse"] == "Family":
+                e["name"] = self._familie_titel(db, v, e["daten"])
+                kinder = [self._name(db, v, c["ref"]) for c in e["daten"].get("child_ref_list") or []]
+                e["text"] = [_("New family: {family}").format(family=e["name"]) + (
+                    ", " + _("children: {names}").format(names="; ".join(kinder)) if kinder else "")]
+            elif e["klasse"] == "Place" and "text" not in e:
+                e["text"] = [_("New place: {name}").format(name=self._ortsname(e["daten"]))]
+        v["titel"] = next((e["name"] for e in eintraege if e["klasse"] == "Person"),
+                          next((e["name"] for e in eintraege if e["klasse"] == "Family"), ""))
+        self.alle.append(v)
+        self._speichern()  # erst danach antwortet das Gramplet gwAnd
+        for e in eintraege:
+            self.offen_objekte.pop(e["handle"], None)
+
+    # ── Namen und Zeilen für neue Personen und Familien ───────────────────
+    @staticmethod
+    def _ortsname(daten):
+        return ((daten.get("name") or {}).get("value") or daten.get("title") or "").strip()
+
+    def _name(self, db, v, handle):
+        """Anzeigename einer Person: aus dem Baum oder, wenn der Vorschlag sie neu anlegt, aus dem Vorschlag."""
+        neu = next((o for o in v["objekte"] if o["neu"] and o["klasse"] == "Person" and o["handle"] == handle), None)
+        if neu:
+            return namen.display(self._neu_objekt("Person", neu["daten"]))
+        person = _holen(db, "Person", handle)
+        return namen.display(person) if person else "?"
+
+    def _person_zeile(self, v, e):
+        neu = {o["handle"]: o for o in v["objekte"] if o["neu"] and o["klasse"] == "Event"}
+        ereignisse = [self.ereignis_text(neu[r["ref"]]["daten"]) for r in e["daten"].get("event_ref_list") or []
+                      if r.get("ref") in neu]
+        return _("New person: {name}").format(name=e["name"]) + (f" ({'; '.join(ereignisse)})" if ereignisse else "")
+
+    def _familie_titel(self, db, v, daten):
+        """„Vater ⚭ Mutter“ aus den Angaben einer Familie in API-Form; nur ein Elternteil: nur dessen Name."""
+        eltern = [self._name(db, v, daten.get(k)) for k, _vater in ELTERN if daten.get(k)]
+        return " ⚭ ".join(eltern) if eltern else (daten.get("gramps_id") or _("family without parents"))
+
+    def _neue_pruefen(self, db, v):
+        """Grund, warum die neuen Objekte des Vorschlags nicht angelegt werden können, sonst None."""
+        neu = {o["handle"]: o["klasse"] for o in v["objekte"] if o["neu"]}
+
+        def gibt(klasse, handle):
+            return neu.get(handle) == klasse or _holen(db, klasse, handle) is not None
+        for o in v["objekte"]:
+            if not o["neu"]:
+                continue
+            d = o["daten"]
+            if _holen(db, o["klasse"], o["handle"]) is not None:
+                return _("The record already exists in the tree (already accepted?)")
+            if o["klasse"] == "Event" and d.get("place") and not gibt("Place", d["place"]):
+                return _("The place of the proposal is missing in the tree")
+            if o["klasse"] == "Person":
+                if d.get("family_list") or d.get("parent_family_list"):
+                    return _("The new record cannot be read")
+                if any(not gibt("Event", r.get("ref")) for r in d.get("event_ref_list") or []):
+                    return _("The event to be linked is missing")
+            if o["klasse"] == "Family":
+                leute = [d.get(k) for k, _vater in ELTERN if d.get(k)] + [c.get("ref") for c in d.get("child_ref_list") or []]
+                if len(set(leute)) != len(leute):
+                    return _("A person appears twice in the family")
+                if any(not gibt("Person", h) for h in leute):
+                    return _("A person of the family is missing in the tree (still waiting as a proposal?)")
+                if any(not gibt("Event", r.get("ref")) for r in d.get("event_ref_list") or []):
+                    return _("The event to be linked is missing")
+        return None
+
+    def loeschen(self, handle):
+        """
+        DELETE von gwAnd. gwAnd nimmt so neue Objekte zurück, wenn der zweite Schritt eines Vorgangs scheitert. Nur
+        das geht: ein noch wartendes neues Objekt oder ein Vorschlag, der es neu anlegt und noch nicht übernommen ist.
+        Am Baum selbst löscht gwAnd über Gramps Desktop nichts.
+        """
+        if self.offen_objekte.pop(handle, None) is not None:
+            return
+        v = self._vorschlag_mit_neuem(handle, ("offen", "zurueckgenommen"))
+        if v is None:
+            raise Abgelehnt(_("With Gramps Desktop, gwAnd cannot delete anything"))
+        if v["status"] == "offen":
+            v["status"], v["erledigt"] = "zurueckgenommen", _jetzt()
+            self._protokollieren({"zeit": _jetzt(True), "vorschlag": v["id"], "aktion": "zurueckgenommen"})
+            self._speichern()
 
     def aendern(self, db, art, handle, neu):
         """PUT /api/<art>/<handle> von gwAnd: Unterschied zum heutigen Stand als Vorschlag speichern."""
-        klasse = ART_ZU_KLASSE.get(art)
+        self._verfall()
+        klasse = ART_ZU_KLASSE.get(art) if art in AENDERBAR else None
         obj = _holen(db, klasse, handle) if klasse else None
         if obj is None:
             raise Abgelehnt(_("Object not found"))
+        if not isinstance(neu, dict):
+            raise Abgelehnt(_("The new record cannot be read"))
         if neu.get("change") is not None and neu["change"] != obj.change:
             raise Konflikt(_("This record was changed in Gramps in the meantime. Please reload and try again."))
         heute = _api(obj)
@@ -240,8 +400,13 @@ class Vorschlaege:
             grund = self._ereignis_nur_eine_person(db, handle)
             if grund:
                 raise Abgelehnt(grund)
-            if "place" in felder and felder["place"]["neu"] and _holen(db, "Place", felder["place"]["neu"]) is None:
+            ort = felder.get("place", {}).get("neu")
+            if ort and _holen(db, "Place", ort) is None and not self._offen(ort):
                 raise Abgelehnt(_("The place of the proposal is missing in the tree"))
+        if klasse == "Family":
+            grund = self._familie_pruefen(db, heute, felder)
+            if grund:
+                raise Abgelehnt(grund)
         ueberschneidung = self._ueberschneidung(handle, felder)
         if ueberschneidung:
             raise Konflikt(_("A proposal for this record is still waiting in Gramps ({field}). Accept or discard it "
@@ -254,21 +419,190 @@ class Vorschlaege:
         for k, f in felder.items():
             if f["art"] == "anhaengen" and k == "event_ref_list":
                 for r in f["eintraege"]:
-                    if r["ref"] in self.offen_objekte:
+                    if self._offen(r.get("ref")):
                         objekte.append({"klasse": "Event", "handle": r["ref"], "neu": True,
-                                        "daten": self.offen_objekte[r["ref"]]})
-                    elif _holen(db, "Event", r["ref"]) is None:
+                                        "daten": self._offen(r["ref"])})
+                    elif _holen(db, "Event", r.get("ref")) is None:
                         raise Abgelehnt(_("The event to be linked is missing"))
-        name = namen.display(obj) if klasse == "Person" else self._ereignis_titel(db, obj)
+        # Verweist die Familie auf eine Person, die noch als Vorschlag wartet, gehört die Änderung zu diesem Vorschlag
+        ziel = self._ziel_vorschlag(felder) if klasse == "Family" else None
+        v = {"id": uuid.uuid4().hex, "zeit": _jetzt(), "status": "offen", "titel": "", "objekte": []}
+        sicht = dict(ziel or v, objekte=list((ziel or v)["objekte"]))  # zum Prüfen und Benennen, noch nichts gespeichert
+        name = (namen.display(obj) if klasse == "Person" else self._familie_titel(db, sicht, heute)
+                if klasse == "Family" else self._ereignis_titel(db, obj))
         eintrag = {"klasse": klasse, "handle": handle, "neu": False, "name": name, "felder": felder}
         if klasse == "Event":  # ein offenes Personenfenster speichert auch dessen Ereignisse
             eintrag["person"] = self._bezuege(db, handle)[0][1]
         objekte.append(eintrag)
-        v = {"id": uuid.uuid4().hex, "zeit": _jetzt(), "status": "offen", "titel": name, "objekte": objekte}
-        self.alle.append(v)
+        objekte = self._mit_orten(objekte)
+        sicht["objekte"] += objekte
+        grund = self._neue_pruefen(db, sicht)
+        if grund:
+            raise Abgelehnt(grund)
+        if klasse == "Family":
+            self._familie_texte(db, sicht, heute, eintrag)
+        if ziel:
+            ziel["objekte"] += objekte
+        else:
+            v["titel"], v["objekte"] = name, objekte
+            self.alle.append(v)
         self._speichern()  # erst danach antwortet das Gramplet gwAnd
         for o in objekte:
             self.offen_objekte.pop(o["handle"], None)
+
+    # ── Familien ──────────────────────────────────────────────────────────
+    def _familie_pruefen(self, db, heute, felder):
+        """Grund, warum diese Änderung an einer Familie nicht vorgeschlagen werden kann, sonst None."""
+        def person_da(h):
+            return _holen(db, "Person", h) is not None or self._vorschlag_mit_neuem(h) is not None
+        mitglieder = ({heute.get(k) for k, _vater in ELTERN if heute.get(k)}
+                      | {c.get("ref") for c in heute.get("child_ref_list") or []})
+        fehlt = _("A person of the family is missing in the tree (still waiting as a proposal?)")
+        doppelt = _("A person appears twice in the family")
+        for k, _vater in ELTERN:
+            f = felder.get(k)
+            if not f:
+                continue
+            if bool(f["alt"]) == bool(f["neu"]):
+                return _("Replacing a parent in one step is not possible with Gramps Desktop yet; remove first")
+            if f["neu"] and not person_da(f["neu"]):
+                return fehlt
+            if f["neu"] in mitglieder:
+                return doppelt
+        f = felder.get("child_ref_list")
+        if f and f["art"] == "anhaengen":
+            refs = [r.get("ref") for r in f["eintraege"]]
+            if any(not r or not person_da(r) for r in refs):
+                return fehlt
+            if len(set(refs)) != len(refs) or mitglieder & set(refs):
+                return doppelt
+        if f and f["art"] == "setzen":  # nur lösen oder umordnen: jeder Eintrag muss unverändert schon da sein
+            rest = list(f["alt"])
+            for n in f["neu"]:
+                treffer = next((a for a in rest if gleich(a, n)), None)
+                if treffer is None:
+                    return _("Children can only be added, removed or reordered")
+                rest.remove(treffer)
+        return None
+
+    @staticmethod
+    def _familie_personen(felder):
+        """Personen, die die Änderung in die Familie bringt: neuer Elternteil, angehängte Kinder."""
+        f = felder.get("child_ref_list")
+        return ([felder[k]["neu"] for k, _vater in ELTERN if k in felder and felder[k]["neu"]]
+                + ([r.get("ref") for r in f["eintraege"]] if f and f["art"] == "anhaengen" else []))
+
+    def _ziel_vorschlag(self, felder):
+        ziele = {}
+        for h in self._familie_personen(felder):
+            v = self._vorschlag_mit_neuem(h)
+            if v:
+                ziele[v["id"]] = v
+        if len(ziele) > 1:
+            raise Abgelehnt(_("The people involved wait in different proposals. Accept those in Gramps first."))
+        return next(iter(ziele.values()), None)
+
+    def _familie_texte(self, db, v, heute, eintrag):
+        """Lesbare Zeilen je Feld, beim Anlegen festgehalten (die Namen stehen später vielleicht anders im Baum)."""
+        familie, felder = eintrag["name"], eintrag["felder"]
+        texte = {("father_handle", True): _("New father in family {family}: {name}"),
+                 ("father_handle", False): _("Father removed from family {family}: {name}"),
+                 ("mother_handle", True): _("New mother in family {family}: {name}"),
+                 ("mother_handle", False): _("Mother removed from family {family}: {name}")}
+        for k, _vater in ELTERN:
+            f = felder.get(k)
+            if f:
+                f["text"] = [texte[k, bool(f["neu"])].format(family=familie, name=self._name(db, v, f["neu"] or f["alt"]))]
+        f = felder.get("child_ref_list")
+        if f and f["art"] == "anhaengen":
+            f["text"] = [_("New child in family {family}: {name}").format(family=familie, name=self._name(db, v, r["ref"]))
+                         for r in f["eintraege"]]
+        elif f:
+            alt, neu = [c.get("ref") for c in f["alt"]], [c.get("ref") for c in f["neu"]]
+            f["text"] = [_("Child removed from family {family}: {name}").format(family=familie, name=self._name(db, v, h))
+                         for h in alt if h not in neu]
+            if [h for h in alt if h in neu] != neu:
+                f["text"].append(_("Children of family {family} reordered: {names}").format(
+                    family=familie, names="; ".join(self._name(db, v, h) for h in neu)))
+
+    def _mitgeaendert(self, db, v):
+        """
+        Personen im Baum, deren Verweise auf Familien sich mit dem Vorschlag ändern (family_list der Eltern,
+        parent_family_list der Kinder), ohne dass sie selbst im Vorschlag stehen. Sie werden in derselben Transaktion
+        geschrieben, stehen im Protokoll und sperren bei offenem Bearbeitungsfenster.
+        """
+        neu = {o["handle"] for o in v["objekte"] if o["neu"]}
+        aus = []
+
+        def dazu(h):
+            if h and h not in neu and h not in aus and _holen(db, "Person", h) is not None:
+                aus.append(h)
+        for o in v["objekte"]:
+            if o["klasse"] != "Family":
+                continue
+            if o["neu"]:
+                for h in [o["daten"].get(k) for k, _vater in ELTERN] + [c.get("ref") for c in o["daten"].get("child_ref_list") or []]:
+                    dazu(h)
+                continue
+            f = o["felder"]
+            for k, _vater in ELTERN:
+                if k in f:
+                    dazu(f[k]["alt"])
+                    dazu(f[k]["neu"])
+            c = f.get("child_ref_list")
+            if c and c["art"] == "anhaengen":
+                for r in c["eintraege"]:
+                    dazu(r.get("ref"))
+            elif c:
+                bleiben = {x.get("ref") for x in c["neu"]}
+                for x in c["alt"]:
+                    if x.get("ref") not in bleiben:
+                        dazu(x.get("ref"))
+        return aus
+
+    @staticmethod
+    def _verweise_pflegen(db, alt, neu, trans):
+        """
+        Wie Gramps (und Gramps Web) es halten: Eltern führen die Familie in family_list, Kinder in parent_family_list.
+        alt = Familie vor der Änderung oder None bei einer neuen Familie.
+        """
+        h = neu.get_handle()
+
+        def aendern(person_handle, tun):
+            person = _holen(db, "Person", person_handle)
+            if person is not None:
+                tun(person)
+                db.commit_person(person, trans)
+        for hole in ("get_father_handle", "get_mother_handle"):
+            a, n = (getattr(alt, hole)() if alt else None), getattr(neu, hole)()
+            if a == n:
+                continue
+            if a:
+                aendern(a, lambda p: p.remove_family_handle(h))
+            if n:
+                aendern(n, lambda p: p.add_family_handle(h))
+        alt_kinder = [c.ref for c in alt.get_child_ref_list()] if alt else []
+        neu_kinder = [c.ref for c in neu.get_child_ref_list()]
+        for k in alt_kinder:
+            if k not in neu_kinder:
+                aendern(k, lambda p: p.remove_parent_family_handle(h))
+        for k in neu_kinder:
+            if k not in alt_kinder:
+                aendern(k, lambda p: p.add_parent_family_handle(h))
+
+    def wartende(self, db):
+        """Wartende Vorschläge für gwAnd („ausstehend“): was sie ändern und welche Personen und Familien sie betreffen."""
+        aus = []
+        for v in self.liste:
+            alte = [o for o in v["objekte"] if not o["neu"]]
+            personen = ([o["handle"] for o in alte if o["klasse"] == "Person"]
+                        + [o["person"] for o in alte if o.get("person")] + self._mitgeaendert(db, v))
+            aus.append({"id": v["id"], "time": v["zeit"], "title": v["titel"], "lines": self.zeilen(v),
+                        "people": list(dict.fromkeys(personen)),
+                        "families": [o["handle"] for o in alte if o["klasse"] == "Family"],
+                        "new_people": [{"handle": o["handle"], "name": o.get("name", "")} for o in v["objekte"]
+                                       if o["neu"] and o["klasse"] == "Person"]})
+        return aus
 
     @staticmethod
     def _abgeleitete_weglassen(felder):
@@ -322,7 +656,8 @@ class Vorschlaege:
     def feldname(k):
         return {"primary_name": _("Name"), "gender": _("Gender"), "type": _("Type"), "date": _("Date"),
                 "place": _("Place"), "description": _("Description"), "event_ref_list": _("Events"),
-                "birth_ref_index": _("Birth"), "death_ref_index": _("Death")}.get(k, k)
+                "birth_ref_index": _("Birth"), "death_ref_index": _("Death"), "father_handle": _("Father"),
+                "mother_handle": _("Mother"), "child_ref_list": _("Children")}.get(k, k)
 
     @staticmethod
     def feld_text(db, k, wert):
@@ -378,9 +713,12 @@ class Vorschlaege:
         aus = []
         for o in v["objekte"]:
             if o["neu"]:
+                aus.extend(o.get("text", []))
                 continue
             for k, f in o["felder"].items():
-                if f["art"] == "anhaengen" and k == "event_ref_list":
+                if "text" in f:
+                    aus.extend(f["text"])
+                elif f["art"] == "anhaengen" and k == "event_ref_list":
                     for r in f["eintraege"]:
                         text = (_("New event: {event}").format(event=cls.ereignis_text(neu[r["ref"]]["daten"]))
                                 if r["ref"] in neu else _("Link existing event"))
@@ -422,19 +760,19 @@ class Vorschlaege:
         None, wenn der Vorschlag übernommen werden kann, sonst der Grund. mit_editor=False: nur die dauerhaften
         Gründe (Konflikt, fehlender Datensatz), nicht ein gerade offenes Bearbeitungsfenster.
         """
-        neu = {o["handle"] for o in v["objekte"] if o["neu"]}
-        grund = self._editor_grund(v["objekte"]) if mit_editor else None
+        neu = {o["handle"]: o["klasse"] for o in v["objekte"] if o["neu"]}
+        if mit_editor:
+            grund = self._editor_grund(v["objekte"] + [{"handle": h, "name": self._name(db, v, h)}
+                                                       for h in self._mitgeaendert(db, v)])
+            if grund:
+                return grund
+        grund = self._neue_pruefen(db, v)
         if grund:
             return grund
         for o in v["objekte"]:
-            obj = _holen(db, o["klasse"], o["handle"])
             if o["neu"]:
-                if obj is not None:
-                    return _("The record already exists in the tree (already accepted?)")
-                ort = o["daten"].get("place")
-                if ort and _holen(db, "Place", ort) is None:
-                    return _("The place of the proposal is missing in the tree")
                 continue
+            obj = _holen(db, o["klasse"], o["handle"])
             if obj is None:
                 return _("{name} no longer exists in the tree").format(name=o.get("name", ""))
             heute = _api(obj)
@@ -445,16 +783,25 @@ class Vorschlaege:
                 if grund:
                     return grund
                 ort = o["felder"].get("place", {}).get("neu")
-                if ort and _holen(db, "Place", ort) is None:
+                if ort and neu.get(ort) != "Place" and _holen(db, "Place", ort) is None:
                     return _("The place of the proposal is missing in the tree")
             for k, f in o["felder"].items():
                 if f["art"] == "setzen" and not gleich(heute.get(k), f["alt"]):
                     return _("Changed in Gramps in the meantime ({field}); not accepted to avoid overwriting it").format(
-                        field=k)
+                        field=self.feldname(k))
                 if f["art"] == "anhaengen" and k == "event_ref_list":
                     for r in f["eintraege"]:
-                        if r["ref"] not in neu and _holen(db, "Event", r["ref"]) is None:
+                        if neu.get(r["ref"]) != "Event" and _holen(db, "Event", r["ref"]) is None:
                             return _("The event to be linked is missing")
+            if o["klasse"] == "Family":
+                mitglieder = ({heute.get(k) for k, _vater in ELTERN if heute.get(k)}
+                              | {c.get("ref") for c in heute.get("child_ref_list") or []})
+                for h in self._familie_personen(o["felder"]):
+                    if neu.get(h) != "Person" and _holen(db, "Person", h) is None:
+                        return _("A person of the family is missing in the tree (still waiting as a proposal?)")
+                    if h in mitglieder:
+                        return _("Changed in Gramps in the meantime ({field}); not accepted to avoid overwriting "
+                                 "it").format(field=self.feldname("child_ref_list"))
         return None
 
     def uebernehmen(self, db, vid):
@@ -462,23 +809,28 @@ class Vorschlaege:
         grund = self.pruefen(db, v)
         if grund:
             raise Abgelehnt(grund)
-        vorher, neue_events = {}, {}
-        for o in v["objekte"]:
-            obj = _holen(db, o["klasse"], o["handle"])
-            vorher[o["handle"]] = object_to_dict(obj) if obj is not None else None
+        neue = sorted((o for o in v["objekte"] if o["neu"]), key=lambda o: REIHENFOLGE.index(o["klasse"]))
+        alte = [o for o in v["objekte"] if not o["neu"]]
+        # Reihenfolge wie beim Schreiben; Zurückholen geht sie rückwärts (erst Verweise, zuletzt die neuen Objekte)
+        betroffen = [(o["klasse"], o["handle"]) for o in neue + alte]
+        betroffen += [("Person", h) for h in self._mitgeaendert(db, v) if ("Person", h) not in betroffen]
+        vorher = {}
+        for klasse, h in betroffen:
+            obj = _holen(db, klasse, h)
+            vorher[h] = object_to_dict(obj) if obj is not None else None
+        neue_obj = {}
         with DbTxn(f"gwAnd: {self.beschreibung(v)}"[:200], db) as trans:
-            for o in v["objekte"]:
-                if o["neu"]:
-                    ev = self._ereignis(o["daten"])
-                    ev.set_handle(o["handle"])  # Handle von gwAnd, damit das Handy es wiedererkennt
-                    ev.set_gramps_id(None)
-                    db.add_event(ev, trans)
-                    neue_events[o["handle"]] = ev
-            for o in v["objekte"]:
-                if o["neu"]:
-                    continue
-                obj = _holen(db, o["klasse"], o["handle"])
-                d = object_to_dict(obj)
+            for o in neue:
+                obj = self._neu_objekt(o["klasse"], o["daten"])
+                obj.set_handle(o["handle"])  # Handle von gwAnd, damit das Handy es wiedererkennt
+                obj.set_gramps_id(None)      # die Nummer vergibt Gramps
+                getattr(db, f"add_{o['klasse'].lower()}")(obj, trans)
+                if o["klasse"] == "Family":
+                    self._verweise_pflegen(db, None, obj, trans)
+                neue_obj[o["handle"]] = obj
+            for o in alte:
+                alt_obj = _holen(db, o["klasse"], o["handle"])
+                d = object_to_dict(alt_obj)
                 schema = schema_von(o["klasse"])["properties"]
                 for k, f in o["felder"].items():
                     if f["art"] == "setzen":
@@ -490,16 +842,19 @@ class Vorschlaege:
                 if f and f["art"] == "anhaengen":
                     for r in f["eintraege"]:
                         ref = data_to_object(zurueck(r, schema["event_ref_list"]["items"]))
-                        ev = neue_events.get(r["ref"]) or _holen(db, "Event", r["ref"])
-                        einsortieren(db, obj, ref, ev)
+                        if o["klasse"] == "Person":
+                            einsortieren(db, obj, ref, neue_obj.get(r["ref"]) or _holen(db, "Event", r["ref"]))
+                        else:
+                            obj.add_event_ref(ref)
+                if o["klasse"] == "Family":
+                    self._verweise_pflegen(db, alt_obj, obj, trans)
                 getattr(db, f"commit_{o['klasse'].lower()}")(obj, trans)
-        nachher = {o["handle"]: object_to_dict(_holen(db, o["klasse"], o["handle"])) for o in v["objekte"]}
         self._protokollieren({"zeit": _jetzt(True), "vorschlag": vid, "aktion": "uebernommen",
-                              "objekte": [{"klasse": o["klasse"], "handle": o["handle"], "vorher": vorher[o["handle"]],
-                                           "nachher": nachher[o["handle"]]} for o in v["objekte"]]})
+                              "objekte": [{"klasse": klasse, "handle": h, "vorher": vorher[h],
+                                           "nachher": object_to_dict(_holen(db, klasse, h))} for klasse, h in betroffen]})
         v["status"], v["erledigt"] = "uebernommen", _jetzt()
         self._speichern()
-        return [e.gramps_id for e in neue_events.values()]
+        return [db_obj.gramps_id for db_obj in (_holen(db, o["klasse"], o["handle"]) for o in neue)]
 
     def verwerfen(self, vid):
         v = next(x for x in self.alle if x["id"] == vid and x["status"] == "offen")

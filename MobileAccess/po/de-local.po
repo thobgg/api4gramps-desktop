@@ -2,12 +2,21 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Mobile Access\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 17:32+0100\n"
+"POT-Creation-Date: 2026-12-29 09:28+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: mobileaccess.gpr.py:4 mobileaccess.gpr.py:13
+msgid "Mobile Access"
+msgstr "Mobile Access"
+
+#
+#: mobileaccess.gpr.py:5
+msgid "Shares the open family tree with the Android app gwAnd in the home network (preview). Changes from the phone arrive as proposals and are saved only after confirmation."
+msgstr "Gibt den geöffneten Stammbaum für die Android-App gwAnd im Heimnetz frei (Vorschau). Änderungen vom Handy kommen als Vorschläge und werden erst nach Bestätigung gespeichert."
 
 #: mobileaccess.py:85
 msgid "Port"
@@ -93,236 +102,330 @@ msgstr "Für gwAnd freigeben (aus)"
 msgid "gwAnd has no access."
 msgstr "gwAnd kann nicht zugreifen."
 
-#: mobileaccess.py:306 mobileaccess.py:486
+#: mobileaccess.py:306 mobileaccess.py:499
 msgid "No family tree open."
 msgstr "Kein Stammbaum geöffnet."
 
-#: mobileaccess.py:347
+#: mobileaccess.py:351
 #, python-brace-format
 msgid "Port {port} cannot be opened ({error}). Choose another port."
 msgstr "Port {port} lässt sich nicht öffnen ({error}). Anderen Port wählen."
 
-#: mobileaccess.py:381
+#: mobileaccess.py:385
 msgid "Accept"
 msgstr "Übernehmen"
 
-#: mobileaccess.py:385
+#: mobileaccess.py:389
 msgid "Discard"
 msgstr "Verwerfen"
 
-#: mobileaccess.py:393
+#: mobileaccess.py:397
 msgid "accepted"
 msgstr "übernommen"
 
-#: mobileaccess.py:393
+#: mobileaccess.py:397
 msgid "discarded"
 msgstr "verworfen"
 
-#: mobileaccess.py:393
+#: mobileaccess.py:397
 msgid "reverted"
 msgstr "zurückgeholt"
 
-#: mobileaccess.py:401 vorschlaege.py:534
+#: mobileaccess.py:398
+msgid "withdrawn by gwAnd"
+msgstr "von gwAnd zurückgenommen"
+
+#: mobileaccess.py:406 vorschlaege.py:889
 msgid "Revert"
 msgstr "Zurückholen"
 
-#: mobileaccess.py:405
+#: mobileaccess.py:410
 msgid "Restore"
 msgstr "Wiederherstellen"
 
-#: mobileaccess.py:440
+#: mobileaccess.py:445
 #, python-brace-format
 msgid "Not done: {reason}"
 msgstr "Nicht ausgeführt: {reason}"
 
-#: mobileaccess.py:445
+#: mobileaccess.py:450
 #, python-brace-format
 msgid "Accepted{ids}. To revert: Edit › Undo or History › Revert."
 msgstr "Übernommen{ids}. Rückgängig: Bearbeiten › Rückgängig oder Verlauf › Zurückholen."
 
-#: mobileaccess.py:450
+#: mobileaccess.py:455
 msgid "Proposal discarded. It stays in the history and can be restored."
 msgstr "Vorschlag verworfen. Er bleibt im Verlauf und lässt sich wiederherstellen."
 
-#: mobileaccess.py:453
+#: mobileaccess.py:458
 msgid "Proposal restored."
 msgstr "Vorschlag wiederhergestellt."
 
-#: mobileaccess.py:457
+#: mobileaccess.py:462
 msgid "Reverted. The previous state is back in the family tree."
 msgstr "Zurückgeholt. Der vorige Stand ist wieder im Stammbaum."
 
-#: mobileaccess.py:500
+#: mobileaccess.py:516
 msgid "Gramps does not respond"
 msgstr "Gramps antwortet nicht"
 
-#: webapi.py:240
+#: webapi.py:276 webapi.py:297 webapi.py:379
 msgid "This filter is not supported yet"
 msgstr "Dieser Filter wird noch nicht unterstützt"
 
-#: webapi.py:379
+#: webapi.py:569
 msgid "With Gramps Desktop, gwAnd cannot propose this yet"
 msgstr "Mit Gramps Desktop kann gwAnd das noch nicht vorschlagen"
 
-#: webapi.py:380
+#: webapi.py:570
 #, python-brace-format
 msgid "Not implemented yet: {request}"
 msgstr "Noch nicht umgesetzt: {request}"
 
-#: vorschlaege.py:198
-#, python-brace-format
-msgid "With Gramps Desktop, gwAnd can only propose events so far, not {kind}"
-msgstr "Mit Gramps Desktop kann gwAnd bisher nur Ereignisse vorschlagen, nicht {kind}"
+#: vorschlaege.py:226 vorschlaege.py:238 vorschlaege.py:332 vorschlaege.py:369
+msgid "The new record cannot be read"
+msgstr "Der neue Datensatz ist nicht lesbar"
 
-#: vorschlaege.py:209
+#: vorschlaege.py:242
+#, python-brace-format
+msgid "With Gramps Desktop, gwAnd cannot propose this yet ({kind})"
+msgstr "Mit Gramps Desktop kann gwAnd das noch nicht vorschlagen ({kind})"
+
+#: vorschlaege.py:245 vorschlaege.py:327
+msgid "The record already exists in the tree (already accepted?)"
+msgstr "Der Datensatz ist schon im Stammbaum (bereits übernommen?)"
+
+#: vorschlaege.py:263 vorschlaege.py:284
+#, python-brace-format
+msgid "New place: {name}"
+msgstr "Neuer Ort: {name}"
+
+#: vorschlaege.py:281
+#, python-brace-format
+msgid "New family: {family}"
+msgstr "Neue Familie: {family}"
+
+#: vorschlaege.py:282
+#, python-brace-format
+msgid "children: {names}"
+msgstr "Kinder: {names}"
+
+#: vorschlaege.py:309
+#, python-brace-format
+msgid "New person: {name}"
+msgstr "Neue Person: {name}"
+
+#: vorschlaege.py:314
+msgid "family without parents"
+msgstr "Familie ohne Eltern"
+
+#: vorschlaege.py:329 vorschlaege.py:405 vorschlaege.py:787
+msgid "The place of the proposal is missing in the tree"
+msgstr "Der Ort des Vorschlags fehlt im Baum"
+
+#: vorschlaege.py:334 vorschlaege.py:342 vorschlaege.py:426 vorschlaege.py:795
+msgid "The event to be linked is missing"
+msgstr "Das zu verknüpfende Ereignis fehlt"
+
+#: vorschlaege.py:338 vorschlaege.py:461
+msgid "A person appears twice in the family"
+msgstr "Eine Person steht doppelt in der Familie"
+
+#: vorschlaege.py:340 vorschlaege.py:460 vorschlaege.py:801
+msgid "A person of the family is missing in the tree (still waiting as a proposal?)"
+msgstr "Eine Person der Familie fehlt im Stammbaum (wartet sie noch als Vorschlag?)"
+
+#: vorschlaege.py:355
+msgid "With Gramps Desktop, gwAnd cannot delete anything"
+msgstr "Mit Gramps Desktop kann gwAnd nichts löschen"
+
+#: vorschlaege.py:367
 msgid "Object not found"
 msgstr "Datensatz nicht gefunden"
 
-#: vorschlaege.py:211
+#: vorschlaege.py:371
 msgid "This record was changed in Gramps in the meantime. Please reload and try again."
 msgstr "Dieser Datensatz wurde inzwischen in Gramps geändert. Bitte neu laden und noch einmal versuchen."
 
-#: vorschlaege.py:214 vorschlaege.py:442
+#: vorschlaege.py:374 vorschlaege.py:780
 msgid "This record cannot be changed from gwAnd safely"
 msgstr "Dieser Datensatz lässt sich von gwAnd aus nicht sicher ändern"
 
-#: vorschlaege.py:235
+#: vorschlaege.py:395
 #, python-brace-format
 msgid "This change is not possible with Gramps Desktop yet ({field})"
 msgstr "Diese Änderung geht mit Gramps Desktop noch nicht ({field})"
 
-#: vorschlaege.py:244 vorschlaege.py:436 vorschlaege.py:449
-msgid "The place of the proposal is missing in the tree"
-msgstr "Der Ort des Vorschlags fehlt im Baum"
-
-#: vorschlaege.py:247
+#: vorschlaege.py:412
 #, python-brace-format
 msgid "A proposal for this record is still waiting in Gramps ({field}). Accept or discard it first."
 msgstr "Zu diesem Datensatz wartet in Gramps noch ein Vorschlag ({field}). Erst übernehmen oder verwerfen."
 
-#: vorschlaege.py:261 vorschlaege.py:457
-msgid "The event to be linked is missing"
-msgstr "Das zu verknüpfende Ereignis fehlt"
+#: vorschlaege.py:467
+msgid "Replacing a parent in one step is not possible with Gramps Desktop yet; remove first"
+msgstr "Einen Elternteil in einem Schritt zu ersetzen geht mit Gramps Desktop noch nicht; bitte zuerst lösen"
 
-#: vorschlaege.py:312
+#: vorschlaege.py:484
+msgid "Children can only be added, removed or reordered"
+msgstr "Kinder können nur hinzugefügt, gelöst oder umgeordnet werden"
+
+#: vorschlaege.py:502
+msgid "The people involved wait in different proposals. Accept those in Gramps first."
+msgstr "Die beteiligten Personen warten in verschiedenen Vorschlägen. Bitte diese zuerst in Gramps übernehmen."
+
+#: vorschlaege.py:508
+#, python-brace-format
+msgid "New father in family {family}: {name}"
+msgstr "Neuer Vater in Familie {family}: {name}"
+
+#: vorschlaege.py:509
+#, python-brace-format
+msgid "Father removed from family {family}: {name}"
+msgstr "Vater aus Familie {family} gelöst: {name}"
+
+#: vorschlaege.py:510
+#, python-brace-format
+msgid "New mother in family {family}: {name}"
+msgstr "Neue Mutter in Familie {family}: {name}"
+
+#: vorschlaege.py:511
+#, python-brace-format
+msgid "Mother removed from family {family}: {name}"
+msgstr "Mutter aus Familie {family} gelöst: {name}"
+
+#: vorschlaege.py:518
+#, python-brace-format
+msgid "New child in family {family}: {name}"
+msgstr "Neues Kind in Familie {family}: {name}"
+
+#: vorschlaege.py:522
+#, python-brace-format
+msgid "Child removed from family {family}: {name}"
+msgstr "Kind aus Familie {family} gelöst: {name}"
+
+#: vorschlaege.py:525
+#, python-brace-format
+msgid "Children of family {family} reordered: {names}"
+msgstr "Kinder der Familie {family} umgeordnet: {names}"
+
+#: vorschlaege.py:646
 msgid "This event concerns more than one person or a family; that is not possible with Gramps Desktop yet"
 msgstr "Dieses Ereignis betrifft mehr als eine Person oder eine Familie; das geht mit Gramps Desktop noch nicht"
 
-#: vorschlaege.py:323
+#: vorschlaege.py:657
 msgid "Name"
 msgstr "Name"
 
-#: vorschlaege.py:323
+#: vorschlaege.py:657
 msgid "Gender"
 msgstr "Geschlecht"
 
-#: vorschlaege.py:323
+#: vorschlaege.py:657
 msgid "Type"
 msgstr "Art"
 
-#: vorschlaege.py:323
+#: vorschlaege.py:657
 msgid "Date"
 msgstr "Datum"
 
-#: vorschlaege.py:324
+#: vorschlaege.py:658
 msgid "Place"
 msgstr "Ort"
 
-#: vorschlaege.py:324
+#: vorschlaege.py:658
 msgid "Description"
 msgstr "Beschreibung"
 
-#: vorschlaege.py:324
+#: vorschlaege.py:658
 msgid "Events"
 msgstr "Ereignisse"
 
-#: vorschlaege.py:325
+#: vorschlaege.py:659
 msgid "Birth"
 msgstr "Geburt"
 
-#: vorschlaege.py:325
+#: vorschlaege.py:659
 msgid "Death"
 msgstr "Tod"
 
-#: vorschlaege.py:334
+#: vorschlaege.py:659
+msgid "Father"
+msgstr "Vater"
+
+#: vorschlaege.py:660
+msgid "Mother"
+msgstr "Mutter"
+
+#: vorschlaege.py:660
+msgid "Children"
+msgstr "Kinder"
+
+#: vorschlaege.py:669
 msgid "female"
 msgstr "weiblich"
 
-#: vorschlaege.py:334
+#: vorschlaege.py:669
 msgid "male"
 msgstr "männlich"
 
-#: vorschlaege.py:334
+#: vorschlaege.py:669
 msgid "unknown"
 msgstr "unbekannt"
 
-#: vorschlaege.py:339 vorschlaege.py:370
+#: vorschlaege.py:674 vorschlaege.py:705
 msgid "without date"
 msgstr "ohne Datum"
 
-#: vorschlaege.py:341
+#: vorschlaege.py:676
 msgid "empty"
 msgstr "leer"
 
-#: vorschlaege.py:344
+#: vorschlaege.py:679
 msgid "no place"
 msgstr "kein Ort"
 
-#: vorschlaege.py:355 vorschlaege.py:388
+#: vorschlaege.py:690 vorschlaege.py:726
 msgid "Age"
 msgstr "Alter"
 
-#: vorschlaege.py:385
+#: vorschlaege.py:723
 #, python-brace-format
 msgid "New event: {event}"
 msgstr "Neues Ereignis: {event}"
 
-#: vorschlaege.py:386
+#: vorschlaege.py:724
 msgid "Link existing event"
 msgstr "Vorhandenes Ereignis verknüpfen"
 
-#: vorschlaege.py:390
+#: vorschlaege.py:728
 #, python-brace-format
 msgid "{field}: {count} added"
 msgstr "{field}: {count} hinzugefügt"
 
-#: vorschlaege.py:392
+#: vorschlaege.py:730
 #, python-brace-format
 msgid "{field}: {old} → {new}"
 msgstr "{field}: {old} → {new}"
 
-#: vorschlaege.py:416
+#: vorschlaege.py:754
 #, python-brace-format
 msgid "{name} is open in an edit window in Gramps. Close it first, otherwise saving it would overwrite the change."
 msgstr "{name} ist in Gramps in einem Bearbeitungsfenster geöffnet. Erst schließen, sonst würde dessen Speichern die Änderung überschreiben."
 
-#: vorschlaege.py:433
-msgid "The record already exists in the tree (already accepted?)"
-msgstr "Der Datensatz ist schon im Stammbaum (bereits übernommen?)"
-
-#: vorschlaege.py:439
+#: vorschlaege.py:777
 #, python-brace-format
 msgid "{name} no longer exists in the tree"
 msgstr "{name} gibt es im Stammbaum nicht mehr"
 
-#: vorschlaege.py:452
+#: vorschlaege.py:790 vorschlaege.py:803
 #, python-brace-format
 msgid "Changed in Gramps in the meantime ({field}); not accepted to avoid overwriting it"
 msgstr "Inzwischen in Gramps geändert ({field}); nicht übernommen, damit nichts überschrieben wird"
 
-#: vorschlaege.py:526
+#: vorschlaege.py:881
 msgid "No log entry for this proposal"
 msgstr "Zu diesem Vorschlag gibt es keinen Protokolleintrag"
 
-#: vorschlaege.py:533
+#: vorschlaege.py:888
 msgid "Changed in Gramps since it was accepted; not reverted to avoid losing that change"
 msgstr "Seit dem Übernehmen in Gramps geändert; nicht zurückgeholt, damit diese Änderung nicht verloren geht"
-
-#: mobileaccess.gpr.py:4 mobileaccess.gpr.py:13
-msgid "Mobile Access"
-msgstr "Mobile Access"
-
-#
-#: mobileaccess.gpr.py:5
-msgid "Shares the open family tree with the Android app gwAnd in the home network (preview). Changes from the phone arrive as proposals and are saved only after confirmation."
-msgstr "Gibt den geöffneten Stammbaum für die Android-App gwAnd im Heimnetz frei (Vorschau). Änderungen vom Handy kommen als Vorschläge und werden erst nach Bestätigung gespeichert."
