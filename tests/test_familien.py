@@ -363,12 +363,29 @@ class FamilienTest(Grundlage):
         status, liste, _ = self.anfrage("GET", "/api/desktop/proposals/")
         self.assertEqual((status, len(liste)), (200, 1))
         w = liste[0]
-        self.assertEqual(w["new_people"], [{"handle": "a1", "name": "Neumann, Max"}])
+        self.assertEqual(w["new_people"], [{"handle": "a1", "name": "Neumann, Max", "family": self.fam.handle,
+                                            "family_new": False, "role": "child"}])
         self.assertEqual(w["families"], [self.fam.handle])
         self.assertTrue(w["lines"] and w["id"] and w["time"])
         self.uebernehmen()
         self.assertEqual(self.anfrage("GET", "/api/desktop/proposals/")[1], [])
         self.assertIn("proposals", self.anfrage("GET", "/api/metadata/")[1]["server"]["features"])
+
+    def test_platz_der_neuen_person(self):
+        self.anfrage("POST", "/api/objects/", [person("a0")])
+        self.anfrage("POST", "/api/objects/", [person("a1"), familie("f1", vater=self.fremd.handle, mutter="a1")])
+        allein, partner = (w["new_people"][0] for w in self.anfrage("GET", "/api/desktop/proposals/")[1])
+        self.assertEqual(allein, {"handle": "a0", "name": "Neumann, Max"})
+        self.assertEqual((partner["family"], partner["family_new"], partner["role"]), ("f1", True, "mother"))
+
+    def test_ereignis_nennt_seine_person(self):
+        """Auch Vorschläge der Stufe 1 stehen in der Liste, mit der Person, die sie betreffen."""
+        h = next(r.ref for r in self.frisch().get_event_ref_list()
+                 if len(list(self.db.find_backlink_handles(r.ref))) == 1)
+        _, ev, _ = self.anfrage("GET", f"/api/events/{h}")
+        ev["description"] = "neu"
+        self.anfrage("PUT", f"/api/events/{h}", ev)
+        self.assertEqual(self.anfrage("GET", "/api/desktop/proposals/")[1][0]["people"], [self.person.handle])
 
     def test_betroffene_personen(self):
         kind = self.fam.get_child_ref_list()[0].ref

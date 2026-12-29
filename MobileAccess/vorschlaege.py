@@ -600,9 +600,30 @@ class Vorschlaege:
             aus.append({"id": v["id"], "time": v["zeit"], "title": v["titel"], "lines": self.zeilen(v),
                         "people": list(dict.fromkeys(personen)),
                         "families": [o["handle"] for o in alte if o["klasse"] == "Family"],
-                        "new_people": [{"handle": o["handle"], "name": o.get("name", "")} for o in v["objekte"]
-                                       if o["neu"] and o["klasse"] == "Person"]})
+                        "new_people": [dict({"handle": o["handle"], "name": o.get("name", "")},
+                                            **self._platz(v, o["handle"]))
+                                       for o in v["objekte"] if o["neu"] and o["klasse"] == "Person"]})
         return aus
+
+    @staticmethod
+    def _platz(v, handle):
+        """Wohin eine neue Person mit dem Vorschlag kommt: Familie und Rolle (father, mother, child), sonst leer."""
+        for o in v["objekte"]:
+            if o["klasse"] != "Family":
+                continue
+            if o["neu"]:
+                d = o["daten"]
+                eltern = {d.get("father_handle"): "father", d.get("mother_handle"): "mother"}
+                kinder = [c.get("ref") for c in d.get("child_ref_list") or []]
+            else:
+                f = o["felder"]
+                eltern = {f[k]["neu"]: k.split("_")[0] for k, _vater in ELTERN if k in f}
+                c = f.get("child_ref_list")
+                kinder = [r.get("ref") for r in c["eintraege"]] if c and c["art"] == "anhaengen" else []
+            rolle = eltern.get(handle) or ("child" if handle in kinder else None)
+            if rolle:
+                return {"family": o["handle"], "family_new": o["neu"], "role": rolle}
+        return {}
 
     @staticmethod
     def _abgeleitete_weglassen(felder):
