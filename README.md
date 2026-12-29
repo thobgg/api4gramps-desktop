@@ -16,9 +16,11 @@ Not an official project of Gramps or Gramps Web.
 
 The pictures show the fictional demo tree "Falkenrath" (CC0) on a tablet.
 
-**Status: preview.** Version 0.4.0 tested on Linux with Gramps 6.0.6 and gwAnd 1.5.2 (phone and tablet); version 0.1.0 also on Windows
+**Status: preview.** Version 0.5.0 tested on Linux with Gramps 6.0.6 and a phone; version 0.1.0 also on Windows
 with Gramps 6.0.8. Connecting by QR code needs gwAnd 1.5 or later. gwAnd 1.5.2 or later is recommended: older
-versions show an error instead of the sign-in when a phone is disconnected.
+versions show an error instead of the sign-in when a phone is disconnected. Proposals for families were tested with
+a development build of gwAnd newer than 1.6.0, which also lists what is waiting in Gramps Desktop; gwAnd 1.6.0 itself
+does not show that list yet.
 
 ## How it works
 
@@ -26,16 +28,22 @@ versions show an error instead of the sign-in when a phone is disconnected.
 - Gramps shows a QR code. Scan it with the phone camera or with the "Scan QR code from Gramps Desktop" button in gwAnd and confirm the
   question. By hand, use the address shown, the user name `gwand` and the code as password. The code is valid for
   one login, then Gramps shows a new one.
+- If the computer has several networks (cable and Wi-Fi, tethering), the gramplet offers a choice "Address for the
+  phone"; the QR code follows it.
 - A paired phone stays signed in, also after restarting Gramps. The gramplet lists it under "Paired phones";
   "Disconnect" ends its sign-in at once. A phone unused for 90 days is disconnected automatically.
 - gwAnd shows the open family tree as in Gramps Web: tree and fan chart, people list with name search, profiles
   with life events and family, photos and anniversaries.
 - Writing works only as a proposal: a change from gwAnd appears in a list in the gramplet, with the old and the new
   value. Only "Accept" writes it to the family tree, in one step that Edit › Undo reverts.
-- Possible so far: changes to one person and to events that concern only that person. That is name and gender,
-  adding, changing and reordering events, and the age at an event. A new event is sorted in by date.
-- Other changes (families, events shared with others, deleting, new people, places, sources, photos) are refused
-  with a reason.
+- Possible for one person: name and gender, adding, changing and reordering events that concern only that person,
+  and the age at an event. A new event is sorted in by date and may come with a new place (name only).
+- Possible for families: a new person, alone or as partner, father, mother or child; an existing person as a
+  relative; removing a child or a parent from a family; reordering children; a new family event. A new person and
+  the family it belongs to arrive as one proposal.
+- gwAnd can ask which proposals are still waiting, to show them until they are accepted.
+- Other changes (events shared between people, changing a family event, replacing a parent in one step, deleting,
+  merging, sources, citations, photos) are refused with a reason.
 
 Gramps Desktop stays the only program that opens the family tree. All access goes through the connection Gramps
 already has open.
@@ -47,7 +55,13 @@ already has open.
 - "Accept" writes only if the changed fields still have their old value in Gramps. If someone changed them in the
   meantime, the proposal shows the conflict and cannot be accepted, so nothing is overwritten. Adding an event
   never conflicts with other changes.
+- A proposal for a family is accepted in one step together with the references in the people involved (family of a
+  parent, parent family of a child), as Gramps itself keeps them. It is accepted only if the place of a parent is
+  still free and the list of children is unchanged apart from the proposal. While an edit window of the family or of
+  a person involved is open in Gramps, "Accept" and "Revert" wait.
 - gwAnd must work from the current state: a change based on an outdated copy is refused and gwAnd asks to reload.
+- If gwAnd fails halfway through a change in two steps, it withdraws what it had sent; the history shows this as
+  "withdrawn by gwAnd". gwAnd cannot delete anything that is in the family tree.
 - Proposals and a log are kept per family tree in the Gramps data folder (`mobileaccess/<tree id>`), written so that
   a crash or power cut cannot leave a half-written file. gwAnd gets its confirmation only after that.
 - Nothing is deleted. "Discard" moves a proposal to the history, where it can be restored. "Accept" logs the state
@@ -56,18 +70,22 @@ already has open.
 
 ## Security
 
-- When switched on, the service is reachable in the home network. Nobody gets in without the code shown in the
-  gramplet, and each code works for one login only.
+- When switched on, the service is reachable in every network the computer is connected to. Nobody gets in without
+  the code shown in the gramplet, and each code works for one login only.
 - No sign-in token is stored in plain text. The gramplet keeps only a fingerprint (SHA-256) of each phone's renewal
   token, in the same folder as the proposals. The access token is valid for 15 minutes and kept in memory only, as in
   Gramps Web.
 - The connection is not encrypted (HTTP). Use it only in your own trusted network, not on public Wi-Fi.
-- A firewall on the computer must allow the chosen TCP port (default 5059) from the home network.
+- A firewall on the computer must allow the chosen TCP port (default 5059) from the network the phone is in.
 
 ## Limits
 
-- Place and source pages, the "pending" marker in gwAnd and changes to families are still missing. Until a
-  proposal is accepted, gwAnd shows the previous state.
+- Place, source and note pages are still missing; the "More" tab of gwAnd shows an error for places. Until a
+  proposal is accepted, gwAnd shows the previous state, and a new person cannot be opened or edited further.
+- The phone and the computer must be able to reach each other. Guest networks and many public networks keep devices
+  apart. USB and Bluetooth tethering of the phone work as well (tested with one phone): choose the address of that
+  network in the gramplet and allow the port in the firewall for it.
+- The lines of a proposal are in the language of Gramps Desktop, also when gwAnd shows them.
 - The gramplet is available in English and German.
 
 ## Installing for testing
@@ -95,10 +113,25 @@ same test tree; with `MA_MEDIEN=<folder with the media files>` the thumbnails ar
 GRAMPSHOME=<folder with a test tree> MA_BAUM=<tree name> python3 -m unittest tests/test_lesen.py
 ```
 
-Paired phones (sign-in, renewal, disconnect, expiry) need no family tree:
+Proposals for families (new people, families and places, parents, children, family events, conflicts, revert,
+withdrawal by gwAnd) use the same test tree:
 
 ```
-python3 -m unittest tests/test_kopplungen.py
+GRAMPSHOME=<folder with a test tree> MA_BAUM=<tree name> python3 -m unittest tests/test_familien.py
+```
+
+Paired phones (sign-in, renewal, disconnect, expiry) and the addresses of the computer need no family tree:
+
+```
+python3 -m unittest tests/test_kopplungen.py tests/test_netz.py
+```
+
+A comparison sends the same requests to a Gramps Web server and to Mobile Access and expects the same records on
+both sides. It writes test people to that server and deletes them again, so use a test server:
+
+```
+GRAMPSHOME=<folder with a test tree> MA_BAUM=<tree name> MA_WEB_URL=http://host:port MA_WEB_USER=<editor> \
+MA_WEB_PASSFILE=<file with the password> python3 -m unittest tests/test_vergleich.py
 ```
 
 ## Translations

@@ -16,9 +16,11 @@ Kein offizielles Projekt von Gramps oder Gramps Web.
 
 Die Bilder zeigen den erfundenen Demo-Baum „Falkenrath“ (CC0) auf einem Tablet.
 
-**Stand: Vorschau.** Version 0.4.0 getestet unter Linux mit Gramps 6.0.6 und gwAnd 1.5.2 (Handy und Tablet), Version 0.1.0 auch unter
+**Stand: Vorschau.** Version 0.5.0 getestet unter Linux mit Gramps 6.0.6 und einem Handy, Version 0.1.0 auch unter
 Windows mit Gramps 6.0.8. Verbinden per QR-Code braucht gwAnd ab Version 1.5. Empfohlen ist gwAnd ab 1.5.2: Ältere
-Fassungen zeigen nach dem Trennen eines Handys einen Fehler statt der Anmeldung.
+Fassungen zeigen nach dem Trennen eines Handys einen Fehler statt der Anmeldung. Vorschläge für Familien wurden mit
+einem Entwicklungsstand von gwAnd nach 1.6.0 getestet, der auch anzeigt, was in Gramps Desktop noch wartet; gwAnd
+1.6.0 selbst zeigt diese Liste noch nicht.
 
 ## So funktioniert es
 
@@ -26,6 +28,8 @@ Fassungen zeigen nach dem Trennen eines Handys einen Fehler statt der Anmeldung.
 - Gramps zeigt einen QR-Code. Mit der Handykamera oder dem Knopf „QR-Code von Gramps Desktop scannen“ in gwAnd scannen und die
   Rückfrage bestätigen. Von Hand geht es mit der angezeigten Adresse, dem Benutzernamen `gwand` und dem Code als
   Passwort. Der Code gilt für eine Anmeldung, danach zeigt Gramps einen neuen.
+- Hat der Rechner mehrere Netze (Kabel und WLAN, Tethering), bietet das Gramplet die Auswahl „Adresse für das
+  Handy“; der QR-Code folgt ihr.
 - Ein gekoppeltes Handy bleibt angemeldet, auch nach einem Neustart von Gramps. Das Gramplet führt es unter
   „Gekoppelte Handys“; „Trennen“ beendet seine Anmeldung sofort. Ein Handy, das 90 Tage nicht benutzt wurde, wird
   von selbst getrennt.
@@ -34,11 +38,15 @@ Fassungen zeigen nach dem Trennen eines Handys einen Fehler statt der Anmeldung.
 - Schreiben geht nur als Vorschlag: Eine Änderung aus gwAnd erscheint im Gramplet in einer Liste, mit altem und
   neuem Wert. Erst „Übernehmen“ schreibt sie in den Stammbaum, in einem Schritt, den Bearbeiten › Rückgängig
   zurücknimmt.
-- Bisher möglich: Änderungen an einer Person und an Ereignissen, die nur sie betreffen. Das sind Name und
-  Geschlecht, Ereignisse anlegen, ändern und verschieben sowie das Alter bei einem Ereignis. Ein neues Ereignis wird
-  nach Datum einsortiert.
-- Andere Änderungen (Familien, mit anderen geteilte Ereignisse, löschen, neue Personen, Orte, Quellen, Fotos) lehnt
-  die Erweiterung mit Begründung ab.
+- Möglich an einer Person: Name und Geschlecht, Ereignisse anlegen, ändern und verschieben, die nur sie betreffen,
+  sowie das Alter bei einem Ereignis. Ein neues Ereignis wird nach Datum einsortiert und kann einen neuen Ort
+  mitbringen (nur der Name).
+- Möglich an Familien: eine neue Person, allein oder als Partner, Vater, Mutter oder Kind; eine vorhandene Person
+  als Verwandter; ein Kind oder einen Elternteil aus einer Familie lösen; Kinder umordnen; ein neues
+  Familienereignis. Eine neue Person und die Familie, zu der sie gehört, kommen als ein Vorschlag an.
+- gwAnd kann abfragen, welche Vorschläge noch warten, und sie bis zum Übernehmen anzeigen.
+- Andere Änderungen (zwischen Personen geteilte Ereignisse, ein Familienereignis ändern, einen Elternteil in einem
+  Schritt ersetzen, löschen, zusammenführen, Quellen, Zitate, Fotos) lehnt die Erweiterung mit Begründung ab.
 
 Gramps Desktop bleibt das einzige Programm, das den Stammbaum öffnet. Alle Zugriffe laufen über die Verbindung,
 die Gramps ohnehin offen hat.
@@ -50,8 +58,15 @@ die Gramps ohnehin offen hat.
 - „Übernehmen“ schreibt nur, wenn die geänderten Felder in Gramps noch den alten Wert haben. Hat sie inzwischen
   jemand geändert, zeigt der Vorschlag den Konflikt und lässt sich nicht übernehmen; es wird nichts überschrieben.
   Ein neues Ereignis verträgt sich immer mit anderen Änderungen.
+- Ein Vorschlag für eine Familie wird in einem Schritt übernommen, zusammen mit den Verweisen in den beteiligten
+  Personen (Familie eines Elternteils, Elternfamilie eines Kindes), so wie Gramps selbst sie führt. Übernommen wird
+  nur, wenn der Platz eines Elternteils noch frei und die Kinderliste bis auf den Vorschlag unverändert ist. Solange
+  in Gramps ein Bearbeitungsfenster der Familie oder einer beteiligten Person offen ist, warten „Übernehmen“ und
+  „Zurückholen“.
 - gwAnd muss vom aktuellen Stand ausgehen: Eine Änderung auf Grundlage einer veralteten Kopie wird abgelehnt, gwAnd
   bittet dann, neu zu laden.
+- Scheitert gwAnd mitten in einer Änderung aus zwei Schritten, nimmt es das schon Gesendete zurück; der Verlauf
+  zeigt das als „von gwAnd zurückgenommen“. Was im Stammbaum steht, kann gwAnd nicht löschen.
 - Vorschläge und ein Protokoll liegen je Stammbaum im Datenordner von Gramps (`mobileaccess/<Baum-ID>`), so
   geschrieben, dass ein Absturz oder Stromausfall keine halbe Datei hinterlässt. gwAnd bekommt erst danach seine
   Bestätigung.
@@ -61,19 +76,25 @@ die Gramps ohnehin offen hat.
 
 ## Sicherheit
 
-- Eingeschaltet ist der Dienst im Heimnetz erreichbar. Ohne den Code aus dem Gramplet kommt niemand hinein, und
-  jeder Code gilt nur für eine Anmeldung.
+- Eingeschaltet ist der Dienst in jedem Netz erreichbar, mit dem der Rechner verbunden ist. Ohne den Code aus dem
+  Gramplet kommt niemand hinein, und jeder Code gilt nur für eine Anmeldung.
 - Kein Anmelde-Token liegt im Klartext auf der Platte. Das Gramplet speichert von jedem Handy nur einen Fingerabdruck
   (SHA-256) des Erneuerungs-Tokens, im selben Ordner wie die Vorschläge. Das Zugangs-Token gilt 15 Minuten und liegt
   nur im Speicher, wie bei Gramps Web.
 - Die Verbindung ist unverschlüsselt (HTTP). Nur im eigenen, vertrauenswürdigen Netz nutzen, nicht in öffentlichen
   WLANs.
-- Eine Firewall auf dem Rechner muss den gewählten TCP-Port (Vorgabe 5059) aus dem Heimnetz zulassen.
+- Eine Firewall auf dem Rechner muss den gewählten TCP-Port (Vorgabe 5059) aus dem Netz zulassen, in dem das Handy
+  ist.
 
 ## Grenzen
 
-- Orts- und Quellenseiten, die Markierung „ausstehend“ in gwAnd und Änderungen an Familien fehlen noch. Bis
-  ein Vorschlag übernommen ist, zeigt gwAnd den vorigen Stand.
+- Orts-, Quellen- und Notizseiten fehlen noch; der Reiter „Mehr“ in gwAnd zeigt bei den Orten einen Fehler. Bis ein
+  Vorschlag übernommen ist, zeigt gwAnd den vorigen Stand, und eine neue Person lässt sich noch nicht öffnen oder
+  weiter bearbeiten.
+- Handy und Rechner müssen sich gegenseitig erreichen. Gastnetze und viele öffentliche Netze trennen Geräte
+  voneinander. USB- und Bluetooth-Tethering des Handys gehen ebenfalls (mit einem Handy getestet): im Gramplet die
+  Adresse dieses Netzes wählen und den Port in der Firewall dafür freigeben.
+- Die Zeilen eines Vorschlags sind in der Sprache von Gramps Desktop, auch wenn gwAnd sie anzeigt.
 - Das Gramplet gibt es auf Englisch und Deutsch.
 
 ## Einrichten zum Ausprobieren
