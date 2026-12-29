@@ -1,3 +1,21 @@
+#
+# Mobile Access - shares the family tree open in Gramps Desktop with the Android app gwAnd
+#
+# Copyright (C) 2026  Thomas Bugge
+#
+# This program is free software; you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation; either version 2 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License along
+# with this program; if not, see <https://www.gnu.org/licenses/>.
+#
 """
 Media for gwAnd: list, details, thumbnails and files, in the form of the Gramps Web API
 (/api/media/, /api/media/<h>, /api/media/<h>/thumbnail/<size>, /api/media/<h>/cropped/<x1>/<y1>/<x2>/<y2>/thumbnail/<size>,
