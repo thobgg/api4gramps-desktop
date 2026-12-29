@@ -39,6 +39,7 @@ from gramps.gen.plug import Gramplet
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))  # webapi.py liegt daneben
 from webapi import Dienst, Fehler  # noqa: E402
 from kopplungen import Kopplungen  # noqa: E402
+from netz import adressen  # noqa: E402
 from vorschlaege import Abgelehnt, Vorschlaege  # noqa: E402
 from uebersetzung import _  # noqa: E402
 
@@ -66,19 +67,6 @@ def qr_matrix(text):
     q.add_data(text)
     q.make(fit=True)
     return q.get_matrix()
-
-
-def heimnetz_adresse():
-    """Eigene Adresse im Heimnetz (UDP-connect sendet nichts, er wählt nur die Schnittstelle)."""
-    import socket
-    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    try:
-        s.connect(("192.0.2.1", 9))
-        return s.getsockname()[0]
-    except OSError:
-        return "127.0.0.1"
-    finally:
-        s.close()
 
 
 class MobileAccessGramplet(Gramplet):
@@ -115,8 +103,24 @@ class MobileAccessGramplet(Gramplet):
         kopplung = Gtk.Box(spacing=12)
         self.qr.set_valign(Gtk.Align.START)
         self.info.set_valign(Gtk.Align.START)
+        # Adresse für das Handy: nur sichtbar, wenn der Computer mehrere Netze hat (Kabel und WLAN, Tethering, VPN).
+        # Der QR-Code kann nur eine Adresse tragen; die Vorgabe ist die der Standardroute.
+        self.adresswahl = Gtk.ComboBoxText()
+        self.adresswahl.connect("changed", self.adresse_gewaehlt)
+        self.adresszeile = Gtk.Box(spacing=6)
+        self.adresszeile.pack_start(Gtk.Label(label=_("Address for the phone:"), xalign=0), False, False, 0)
+        self.adresszeile.pack_start(self.adresswahl, False, False, 0)
+        self.adresszeile.show_all()  # Inhalt sichtbar; ob die Zeile erscheint, entscheidet adressen_pruefen
+        self.adresszeile.set_no_show_all(True)
+        self.adresszeile.hide()
+        self._adressen = []
+        self._adresse = None
+        rechts = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        rechts.set_valign(Gtk.Align.START)
+        rechts.pack_start(self.info, False, False, 0)
+        rechts.pack_start(self.adresszeile, False, False, 0)
         kopplung.pack_start(self.qr, False, False, 0)
-        kopplung.pack_start(self.info, True, True, 0)
+        kopplung.pack_start(rechts, True, True, 0)
         box.pack_start(zeile, False, False, 0)
         box.pack_start(kopplung, False, False, 0)
         # Paired phones: stay signed in across restarts of Gramps; here they can be disconnected, also while off
@@ -181,6 +185,8 @@ class MobileAccessGramplet(Gramplet):
         self.knopf.set_sensitive(offen)
         if not offen:
             self.info.set_markup("<b>%s</b>" % _("Open a family tree first."))
+        elif self.server is None:
+            self.info.set_text(_("gwAnd has no access."))  # sonst bliebe der Hinweis von vor dem Öffnen stehen
         self.kopplungen_laden()
 
     # ── Paired phones ───────────────────────────────────────────────────
@@ -244,9 +250,36 @@ class MobileAccessGramplet(Gramplet):
         CONFIG.save()
 
     # ── Kopplung ────────────────────────────────────────────────────────
+    def adressen_pruefen(self):
+        """
+        Läuft, solange freigegeben ist: Netze kommen und gehen (Tethering eingesteckt, WLAN gewechselt). Die Auswahl
+        bleibt, solange es die gewählte Adresse noch gibt; sonst gilt wieder die der Standardroute.
+        """
+        if self.server is None:
+            return False  # beendet den Zeitgeber
+        neu = adressen() if self.im_lan else [("127.0.0.1", "")]
+        if neu != self._adressen:
+            self._adressen = neu
+            if self._adresse not in [a for a, _n in neu]:
+                self._adresse = neu[0][0]
+            self.adresswahl.handler_block_by_func(self.adresse_gewaehlt)
+            self.adresswahl.remove_all()
+            for a, name in neu:
+                self.adresswahl.append(a, f"{a} ({name})" if name else a)
+            self.adresswahl.set_active_id(self._adresse)
+            self.adresswahl.handler_unblock_by_func(self.adresse_gewaehlt)
+            self.adresszeile.set_visible(len(neu) > 1)
+            self.kopplung_zeigen()
+        return True
+
+    def adresse_gewaehlt(self, wahl):
+        if wahl.get_active_id() and wahl.get_active_id() != self._adresse:
+            self._adresse = wahl.get_active_id()
+            self.kopplung_zeigen()
+
     def kopplung_zeigen(self):
         """QR-Code und Text mit Adresse und aktuellem Code. Der Code gilt für EINE Anmeldung (danach neuer_code)."""
-        adresse = f"http://{heimnetz_adresse() if self.im_lan else '127.0.0.1'}:{self.lauscht}"
+        adresse = f"http://{self._adresse or '127.0.0.1'}:{self.lauscht}"
         link = "https://gwand.bgg-home.de/connect#" + urllib.parse.urlencode(
             {"url": adresse, "code": self.code, "tree": self.dbstate.db.get_dbname()}, quote_via=urllib.parse.quote)
         self.qr_matrix = qr_matrix(link)
@@ -258,11 +291,12 @@ class MobileAccessGramplet(Gramplet):
             self.qr.set_size_request(0, 0)
             hinweis = _("No QR code: the Python package \"qrcode\" is not installed.")
         self.qr.queue_draw()
-        netz = (_("The phone must be in the same Wi-Fi network; a firewall must allow TCP port {port} from the home "
-                  "network. The connection is not encrypted, so use it only in your own home network.").format(
-                    port=self.lauscht)
+        netz = (_("The phone must be able to reach this address, normally by being in the same Wi-Fi network. A "
+                  "firewall must allow TCP port {port} from that network. The connection is not encrypted, so use it "
+                  "only in your own network.").format(port=self.lauscht)
                 if self.im_lan else _("Only this computer: a phone can reach it only via USB (adb reverse)."))
-        hand = _("Or by hand: address {address}, code (as password) {code}").format(address=adresse, code=self.code)
+        hand = _("Or by hand: address {address}, user gwand, code (as password) {code}").format(
+            address=adresse, code=self.code)
         einmal = _("The code is valid for one login, then a new one appears. A paired phone stays signed in, also "
                    "after restarting Gramps, until you disconnect it or it is unused for 90 days.")
         self.info.set_text(f"{hinweis}\n{hand}\n{einmal}\n{netz}")
@@ -310,6 +344,8 @@ class MobileAccessGramplet(Gramplet):
             self.qr_matrix = None
             self.qr.set_size_request(0, 0)
             self.qr.queue_draw()
+            self.adresszeile.set_visible(False)
+            self._adressen = []
 
     def umschalten(self, knopf, _pspec=None):
         if knopf.get_active():
@@ -372,7 +408,9 @@ class MobileAccessGramplet(Gramplet):
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         self.zeige_zustand(True)
         self.dienst.nach_anmeldung = lambda: GLib.idle_add(self.neuer_code)
-        self.kopplung_zeigen()
+        self._adressen, self._adresse = [], None
+        self.adressen_pruefen()  # zeigt auch QR-Code und Text
+        GLib.timeout_add_seconds(5, self.adressen_pruefen)
 
     # ── Vorschlagsliste ─────────────────────────────────────────────────
     def liste_neu(self):

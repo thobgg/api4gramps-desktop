@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Mobile Access\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 09:44+0100\n"
+"POT-Creation-Date: 2026-12-29 11:35+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -18,154 +18,158 @@ msgstr "Mobile Access"
 msgid "Shares the open family tree with the Android app gwAnd in the home network (preview). Changes from the phone arrive as proposals and are saved only after confirmation."
 msgstr "Gibt den geöffneten Stammbaum für die Android-App gwAnd im Heimnetz frei (Vorschau). Änderungen vom Handy kommen als Vorschläge und werden erst nach Bestätigung gespeichert."
 
-#: mobileaccess.py:103
+#: mobileaccess.py:91
 msgid "Port"
 msgstr "Port"
 
-#: mobileaccess.py:131
+#: mobileaccess.py:111
+msgid "Address for the phone:"
+msgstr "Adresse für das Handy:"
+
+#: mobileaccess.py:133
 msgid "Proposals from the phone (saved only after \"Accept\"):"
 msgstr "Vorschläge vom Handy (werden erst nach „Übernehmen“ gespeichert):"
 
-#: mobileaccess.py:137
+#: mobileaccess.py:139
 msgid "History"
 msgstr "Verlauf"
 
-#: mobileaccess.py:183
+#: mobileaccess.py:185
 msgid "Open a family tree first."
 msgstr "Zuerst einen Stammbaum öffnen."
 
-#: mobileaccess.py:203
+#: mobileaccess.py:205
 #, python-brace-format
 msgid "Paired phones ({count})"
 msgstr "Gekoppelte Handys ({count})"
 
-#: mobileaccess.py:205
+#: mobileaccess.py:207
 msgid "No phone paired."
 msgstr "Kein Handy gekoppelt."
 
-#: mobileaccess.py:210
+#: mobileaccess.py:212
 #, python-brace-format
 msgid "{device}, paired {paired}, last used {used}"
 msgstr "{device}, gekoppelt {paired}, zuletzt benutzt {used}"
 
-#: mobileaccess.py:211
+#: mobileaccess.py:213
 msgid "unknown device"
 msgstr "unbekanntes Gerät"
 
-#: mobileaccess.py:214
+#: mobileaccess.py:216
 msgid "Disconnect"
 msgstr "Trennen"
 
-#: mobileaccess.py:221
+#: mobileaccess.py:223
 msgid "Disconnect all"
 msgstr "Alle trennen"
 
-#: mobileaccess.py:239
+#: mobileaccess.py:241
 msgid "Disconnected. To use gwAnd again, pair the phone again."
 msgstr "Getrennt. Um gwAnd wieder zu nutzen, das Handy neu koppeln."
 
-#: mobileaccess.py:256
+#: mobileaccess.py:287
 msgid "Scan with the phone camera, gwAnd will ask for confirmation."
 msgstr "Mit der Handykamera scannen, gwAnd fragt dann nach."
 
-#: mobileaccess.py:259
+#: mobileaccess.py:290
 msgid "No QR code: the Python package \"qrcode\" is not installed."
 msgstr "QR-Code fehlt: Python-Paket „qrcode“ ist nicht installiert."
 
-#: mobileaccess.py:261
+#: mobileaccess.py:292
 #, python-brace-format
-msgid "The phone must be in the same Wi-Fi network; a firewall must allow TCP port {port} from the home network. The connection is not encrypted, so use it only in your own home network."
-msgstr "Das Handy muss im selben WLAN sein; eine Firewall muss TCP-Port {port} aus dem Heimnetz zulassen. Die Verbindung ist unverschlüsselt, daher nur im eigenen Heimnetz nutzen."
+msgid "The phone must be able to reach this address, normally by being in the same Wi-Fi network. A firewall must allow TCP port {port} from that network. The connection is not encrypted, so use it only in your own network."
+msgstr "Das Handy muss diese Adresse erreichen können, normalerweise weil es im selben WLAN ist. Eine Firewall muss TCP-Port {port} aus diesem Netz zulassen. Die Verbindung ist unverschlüsselt, daher nur im eigenen Netz nutzen."
 
-#: mobileaccess.py:264
+#: mobileaccess.py:295
 msgid "Only this computer: a phone can reach it only via USB (adb reverse)."
 msgstr "Nur dieser Rechner: Ein Handy erreicht das nur über USB (adb reverse)."
 
-#: mobileaccess.py:265
+#: mobileaccess.py:296
 #, python-brace-format
-msgid "Or by hand: address {address}, code (as password) {code}"
-msgstr "Oder von Hand: Adresse {address}, Code (als Passwort) {code}"
+msgid "Or by hand: address {address}, user gwand, code (as password) {code}"
+msgstr "Oder von Hand: Adresse {address}, Benutzer gwand, Code (als Passwort) {code}"
 
-#: mobileaccess.py:266
+#: mobileaccess.py:298
 msgid "The code is valid for one login, then a new one appears. A paired phone stays signed in, also after restarting Gramps, until you disconnect it or it is unused for 90 days."
 msgstr "Der Code gilt für eine Anmeldung, danach erscheint ein neuer. Ein gekoppeltes Handy bleibt angemeldet, auch nach einem Neustart von Gramps, bis Sie es trennen oder es 90 Tage nicht benutzt wurde."
 
-#: mobileaccess.py:306
+#: mobileaccess.py:338
 msgid "Shared with gwAnd"
 msgstr "Für gwAnd freigegeben"
 
-#: mobileaccess.py:308
+#: mobileaccess.py:340
 msgid "Share with gwAnd (off)"
 msgstr "Für gwAnd freigeben (aus)"
 
-#: mobileaccess.py:309
+#: mobileaccess.py:341
 msgid "gwAnd has no access."
 msgstr "gwAnd kann nicht zugreifen."
 
-#: mobileaccess.py:324 mobileaccess.py:517
+#: mobileaccess.py:358 mobileaccess.py:553
 msgid "No family tree open."
 msgstr "Kein Stammbaum geöffnet."
 
-#: mobileaccess.py:369
+#: mobileaccess.py:403
 #, python-brace-format
 msgid "Port {port} cannot be opened ({error}). Choose another port."
 msgstr "Port {port} lässt sich nicht öffnen ({error}). Anderen Port wählen."
 
-#: mobileaccess.py:403
+#: mobileaccess.py:439
 msgid "Accept"
 msgstr "Übernehmen"
 
-#: mobileaccess.py:407
+#: mobileaccess.py:443
 msgid "Discard"
 msgstr "Verwerfen"
 
-#: mobileaccess.py:415
+#: mobileaccess.py:451
 msgid "accepted"
 msgstr "übernommen"
 
-#: mobileaccess.py:415
+#: mobileaccess.py:451
 msgid "discarded"
 msgstr "verworfen"
 
-#: mobileaccess.py:415
+#: mobileaccess.py:451
 msgid "reverted"
 msgstr "zurückgeholt"
 
-#: mobileaccess.py:416
+#: mobileaccess.py:452
 msgid "withdrawn by gwAnd"
 msgstr "von gwAnd zurückgenommen"
 
-#: mobileaccess.py:424 vorschlaege.py:928
+#: mobileaccess.py:460 vorschlaege.py:928
 msgid "Revert"
 msgstr "Zurückholen"
 
-#: mobileaccess.py:428
+#: mobileaccess.py:464
 msgid "Restore"
 msgstr "Wiederherstellen"
 
-#: mobileaccess.py:463
+#: mobileaccess.py:499
 #, python-brace-format
 msgid "Not done: {reason}"
 msgstr "Nicht ausgeführt: {reason}"
 
-#: mobileaccess.py:468
+#: mobileaccess.py:504
 #, python-brace-format
 msgid "Accepted{ids}. To revert: Edit › Undo or History › Revert."
 msgstr "Übernommen{ids}. Rückgängig: Bearbeiten › Rückgängig oder Verlauf › Zurückholen."
 
-#: mobileaccess.py:473
+#: mobileaccess.py:509
 msgid "Proposal discarded. It stays in the history and can be restored."
 msgstr "Vorschlag verworfen. Er bleibt im Verlauf und lässt sich wiederherstellen."
 
-#: mobileaccess.py:476
+#: mobileaccess.py:512
 msgid "Proposal restored."
 msgstr "Vorschlag wiederhergestellt."
 
-#: mobileaccess.py:480
+#: mobileaccess.py:516
 msgid "Reverted. The previous state is back in the family tree."
 msgstr "Zurückgeholt. Der vorige Stand ist wieder im Stammbaum."
 
-#: mobileaccess.py:534
+#: mobileaccess.py:570
 msgid "Gramps does not respond"
 msgstr "Gramps antwortet nicht"
 
