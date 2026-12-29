@@ -83,8 +83,10 @@ already has open.
 
 ## Limits
 
-- Place, source and note pages are still missing; the "More" tab of gwAnd shows an error for places. Until a
-  proposal is accepted, gwAnd shows the previous state, and a new person cannot be opened or edited further.
+- Places, sources, repositories, citations and notes can be read (not yet in a released version of the gramplet);
+  gwAnd up to 1.6.1 does not ask for them with Gramps Desktop and shows a hint in its "More" tab instead. The
+  history of changes is not available.
+- Until a proposal is accepted, gwAnd shows the previous state, and a new person cannot be opened or edited further.
 - The phone and the computer must be able to reach each other. Guest networks and many public networks keep devices
   apart. USB and Bluetooth tethering of the phone work as well (tested with one phone): choose the address of that
   network in the gramplet and allow the port in the firewall for it.
@@ -135,6 +137,16 @@ both sides. It writes test people to that server and deletes them again, so use 
 ```
 GRAMPSHOME=<folder with a test tree> MA_BAUM=<tree name> MA_WEB_URL=http://host:port MA_WEB_USER=<editor> \
 MA_WEB_PASSFILE=<file with the password> python3 -m unittest tests/test_vergleich.py
+```
+
+Places, sources, repositories, citations and notes: the requests of gwAnd go to a Gramps Web server and to Mobile
+Access and must give the same answers. For this the local test tree must be an export of the server's tree
+(`/api/exporters/gramps/file`, imported with `gramps -C <name> -i <file>`). On the server the test reads; one case
+creates three places and deletes them again:
+
+```
+GRAMPSHOME=<folder with that tree> MA_BAUM=<name> MA_WEB_URL=http://host:port MA_WEB_USER=<editor account> \
+  MA_WEB_PASSFILE=<file with the password> python3 -m unittest tests/test_nachschlagen.py
 ```
 
 ## Translations

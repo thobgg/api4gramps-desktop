@@ -91,9 +91,11 @@ die Gramps ohnehin offen hat.
 
 ## Grenzen
 
-- Orts-, Quellen- und Notizseiten fehlen noch; der Reiter „Mehr“ in gwAnd zeigt bei den Orten einen Fehler. Bis ein
-  Vorschlag übernommen ist, zeigt gwAnd den vorigen Stand, und eine neue Person lässt sich noch nicht öffnen oder
-  weiter bearbeiten.
+- Orte, Quellen, Archive, Zitate und Notizen lassen sich lesen (noch nicht in einer veröffentlichten Fassung des
+  Gramplets); gwAnd bis 1.6.1 fragt sie bei Gramps Desktop nicht ab und zeigt im Reiter „Mehr“ stattdessen einen
+  Hinweis. Der Änderungsverlauf steht nicht zur Verfügung.
+- Bis ein Vorschlag übernommen ist, zeigt gwAnd den vorigen Stand, und eine neue Person lässt sich noch nicht öffnen
+  oder weiter bearbeiten.
 - Handy und Rechner müssen sich gegenseitig erreichen. Gastnetze und viele öffentliche Netze trennen Geräte
   voneinander. USB- und Bluetooth-Tethering des Handys gehen ebenfalls (mit einem Handy getestet): im Gramplet die
   Adresse dieses Netzes wählen und den Port in der Firewall dafür freigeben.

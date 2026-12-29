@@ -68,6 +68,10 @@ def _api_form(x):
         d = {k: _api_form(v) for k, v in x.items() if k != "_class"}
         if x.get("_class") == "Date":
             d["year"] = x["dateval"][2] if x.get("dateval") else 0
+        elif x.get("_class") == "MediaRef" and d.get("rect") is None:
+            d["rect"] = []  # as Gramps Web answers: no region = empty list
+        elif x.get("_class") == "Media":
+            d.pop("thumb", None)  # not part of the answers of Gramps Web
         return d
     if isinstance(x, list):
         return [_api_form(v) for v in x]
@@ -78,10 +82,15 @@ def roh(obj):
     return _api_form(object_to_dict(obj))
 
 
-def datum_text(dateobj):
-    """Datum wie in der API: 'JJJJ-MM-TT', fehlende Teile weggelassen; leer bei leerem Datum."""
+def datum_text(dateobj, loc=None):
+    """
+    Datum wie in der API: 'JJJJ-MM-TT', fehlende Teile weggelassen; leer bei leerem Datum. Mit `loc` wie Gramps Web
+    auf Orts- und Quellenseiten: „um 1798“, „von 1916 bis 1918“ in dieser Sprache statt nur des ersten Jahres.
+    """
     if dateobj is None or dateobj.is_empty():
         return ""
+    if loc is not None and (dateobj.get_modifier() != glib.Date.MOD_NONE or dateobj.get_quality() != glib.Date.QUAL_NONE):
+        return loc.date_displayer.display(dateobj)
     if dateobj.is_valid():
         j, m, t = dateobj.get_year(), dateobj.get_month(), dateobj.get_day()
         teile = [f"{j:04d}"] + ([f"{m:02d}"] if m else []) + ([f"{t:02d}"] if m and t else [])
@@ -450,9 +459,18 @@ def medium_profil(db, m):
 
 
 def ereignisse_liste(db, q):
-    """Jahrestage: dates='*/M/*' -> alle Ereignisse in Monat M."""
+    """
+    Jahrestage: dates='*/M/*' -> alle Ereignisse in Monat M. Mit rules (MatchesQuery 'handle in [...]') nur diese
+    Ereignisse: so fragt gwAnd die Zitate der Ereignisse einer Person ab.
+    """
     m = re.fullmatch(r"\*/(\d+)/\*", q.get("dates", ""))
-    evs = list(db.iter_events())
+    if "rules" in q:
+        abfrage = _abfrage(q["rules"])
+        if abfrage[0] != "handles":
+            raise Fehler(400, _("This filter is not supported yet"))
+        evs = [db.get_event_from_handle(h) for h in abfrage[1] if db.has_event_handle(h)]
+    else:
+        evs = list(db.iter_events())
     if m:
         monat = int(m.group(1))
         evs = [e for e in evs if e.get_date_object().is_valid() and e.get_date_object().get_month() == monat]
@@ -464,6 +482,188 @@ def ereignisse_liste(db, q):
                                 references={})
         aus.append(_schluessel(d, q.get("keys")))
     return aus, len(aus)
+
+
+# ── Places, sources, repositories, citations, notes (read only) ─────────────
+# The requests gwAnd sends for its "More" tab and for the sources of a person. Answers follow recorded answers of
+# Gramps Web API 3.26.0; tests/test_vergleich.py sends the same requests to both and compares.
+
+_ARTEN = {"places": ("place", "places"), "sources": ("source", "sources"), "repositories": ("repository", "repositories"),
+          "citations": ("citation", "citations"), "notes": ("note", "notes")}
+_GROSS_ASCII = {ord(c): ord(c) + 32 for c in "ABCDEFGHIJKLMNOPQRSTUVWXYZ"}
+
+
+def _klein(text):
+    """Like SQL LIKE in SQLite, which Gramps Web uses: only A-Z are compared without regard to case."""
+    return text.translate(_GROSS_ASCII)
+
+
+def _feld(d, pfad):
+    for teil in pfad.split("."):
+        d = d.get(teil) if isinstance(d, dict) else None
+    return d
+
+
+def _abfrage(rules):
+    """The one MatchesQuery of gwAnd: -> ("handles", [..]) or ("like", field, text)."""
+    try:
+        r = json.loads(rules)
+        regeln = r.get("rules", [])
+        wert = regeln[0]["values"][0] if len(regeln) == 1 and regeln[0].get("name") == "MatchesQuery" else None
+    except (ValueError, AttributeError, KeyError, IndexError, TypeError):
+        raise Fehler(400, "Invalid rules")
+    if not isinstance(wert, str) or r.get("invert"):
+        raise Fehler(400, _("This filter is not supported yet"))
+    m = re.fullmatch(r"handle in \[(.*)\]", wert)
+    if m:
+        return "handles", list(dict.fromkeys(re.findall(r'"([0-9a-f]+)"', m.group(1))))
+    m = re.fullmatch(r"like\(([a-z_.]+), '%(.*)%'\)", wert, re.S)
+    if m:
+        return "like", m.group(1), m.group(2)
+    raise Fehler(400, _("This filter is not supported yet"))
+
+
+def _art_text(loc, typ):
+    return loc.translation.sgettext(typ.xml_str())
+
+
+def _ereignis_titel(db, ev, loc):
+    """"Birth - Surname, Given" or "Marriage - A and B": the type and whose event it is, as Gramps Web summarizes."""
+    wer = []
+    for klasse, h in db.find_backlink_handles(ev.handle, ["Person", "Family"]):
+        if klasse == "Person" and db.has_person_handle(h):
+            p = db.get_person_from_handle(h)
+            if any(r.ref == ev.handle and r.get_role().is_primary() for r in p.get_event_ref_list()):
+                wer.append(namen.display(p))
+        elif klasse == "Family" and db.has_family_handle(h):
+            f = db.get_family_from_handle(h)
+            if any(r.ref == ev.handle and r.get_role().is_family() for r in f.get_event_ref_list()):
+                paar = [namen.display(db.get_person_from_handle(x)) for x in (f.get_father_handle(), f.get_mother_handle())
+                        if x and db.has_person_handle(x)]
+                wer.append((" %s " % loc.translation.sgettext("and")).join(paar))
+    typ = _art_text(loc, ev.get_type())
+    return f"{typ} - {', '.join(w for w in wer if w)}" if any(wer) else typ
+
+
+def _ort_kurz(db, ort, loc):
+    lat, lon = _koord(ort)
+    return {"alternate_names": [n.get_value() for n in ort.get_alternative_names()],
+            "alternate_place_names": [{"date_str": datum_text(n.get_date_object(), loc), "value": n.get_value()}
+                                      for n in ort.get_alternative_names()],
+            "gramps_id": ort.gramps_id, "lat": lat or 0, "long": lon or 0, "name": ort.get_name().get_value(),
+            "type": _art_text(loc, ort.get_type())}
+
+
+def _ort_eltern(db, ort):
+    """All places above this one, nearest first; each place once (Gramps allows several parents)."""
+    gesehen, aus, warten = {ort.handle}, [], [ort]
+    while warten:
+        for ref in warten.pop(0).get_placeref_list():
+            if ref.ref not in gesehen and db.has_place_handle(ref.ref):
+                gesehen.add(ref.ref)
+                oben = db.get_place_from_handle(ref.ref)
+                aus.append(oben)
+                warten.append(oben)
+    return aus
+
+
+def ort_profil(db, ort, loc, verweise=False):
+    d = _ort_kurz(db, ort, loc)
+    d["direct_parent_places"] = [
+        {"date_str": datum_text(ref.get_date_object(), loc), "place": _ort_kurz(db, db.get_place_from_handle(ref.ref), loc)}
+        for ref in ort.get_placeref_list() if db.has_place_handle(ref.ref)]
+    d["parent_places"] = [_ort_kurz(db, o, loc) for o in _ort_eltern(db, ort)]
+    if verweise:
+        d["references"] = _verweise(db, ort.handle, loc)
+    return d
+
+
+def zitat_profil(db, zitat, loc):
+    d = {"date": datum_text(zitat.get_date_object(), loc), "gramps_id": zitat.gramps_id, "page": zitat.get_page()}
+    h = zitat.get_reference_handle()
+    if h and db.has_source_handle(h):
+        q = db.get_source_from_handle(h)
+        d["source"] = {"author": q.get_author(), "gramps_id": q.gramps_id, "pubinfo": q.get_publication_info(),
+                       "title": q.get_title()}
+    return d
+
+
+def _verweise(db, handle, loc):
+    """Who refers to this object, grouped like Gramps Web: {"event": [...], "place": [...], "citation": [...]}."""
+    aus = {}
+    for klasse, h in db.find_backlink_handles(handle):
+        if klasse == "Event" and db.has_event_handle(h):
+            ev = db.get_event_from_handle(h)
+            eintrag = dict(_ereignis_kurz(db, ev), type=_art_text(loc, ev.get_type()), summary=_ereignis_titel(db, ev, loc),
+                           date=datum_text(ev.get_date_object(), loc))
+        elif klasse == "Place" and db.has_place_handle(h):
+            eintrag = ort_profil(db, db.get_place_from_handle(h), loc)
+        elif klasse == "Citation" and db.has_citation_handle(h):
+            eintrag = zitat_profil(db, db.get_citation_from_handle(h), loc)
+        else:
+            continue
+        aus.setdefault(klasse.lower(), []).append(eintrag)
+    return aus
+
+
+def _nachschlag_form(db, art, obj, q, loc, einzeln):
+    d = roh(obj)
+    profil = q.get("profile")
+    if profil and art == "places":
+        d["profile"] = ort_profil(db, obj, loc, verweise=einzeln and profil == "all")
+    elif profil and art == "citations":
+        d["profile"] = zitat_profil(db, obj, loc)
+    elif profil and art == "sources":
+        d["profile"] = {"references": _verweise(db, obj.handle, loc)}
+    if q.get("extend") and art == "sources":
+        def liste(hat, hole, handles):
+            return [roh(hole(h)) for h in handles if hat(h)]
+        d["extended"] = {
+            "media": liste(db.has_media_handle, db.get_media_from_handle, [m.ref for m in obj.get_media_list()]),
+            "notes": liste(db.has_note_handle, db.get_note_from_handle, obj.get_note_list()),
+            "repositories": liste(db.has_repository_handle, db.get_repository_from_handle,
+                                  [r.ref for r in obj.get_reporef_list()]),
+            "tags": liste(db.has_tag_handle, db.get_tag_from_handle, obj.get_tag_list())}
+    if q.get("backlinks"):
+        d["backlinks"] = {}
+        for klasse, h in db.find_backlink_handles(obj.handle):
+            d["backlinks"].setdefault(klasse.lower(), []).append(h)
+    return _schluessel(d, q.get("keys"))
+
+
+def nachschlag_liste(db, art, q):
+    ein, mehr = _ARTEN[art]
+    hat, hole = getattr(db, f"has_{ein}_handle"), getattr(db, f"get_{ein}_from_handle")
+    loc = _sprache(q.get("locale"))
+    if "rules" in q:
+        abfrage = _abfrage(q["rules"])
+        if abfrage[0] == "handles":
+            objekte = [hole(h) for h in abfrage[1] if hat(h)]
+        else:
+            feld, text = abfrage[1], _klein(abfrage[2])
+            objekte = [o for o in getattr(db, f"iter_{mehr}")()
+                       if isinstance(w := _feld(roh(o), feld), str) and text in _klein(w)]
+    else:
+        objekte = list(getattr(db, f"iter_{mehr}")())
+    sortierung = q.get("sort", "")
+    feld = sortierung.lstrip("-")
+    if feld == "change":
+        objekte.sort(key=lambda o: o.change, reverse=sortierung.startswith("-"))
+    elif feld:
+        def schluessel(o):
+            w = _feld(roh(o), feld)
+            return loc.sort_key(w if isinstance(w, str) else "")
+        objekte.sort(key=schluessel, reverse=sortierung.startswith("-"))
+    gesamt = len(objekte)
+    seite, groesse = _seite(q, gesamt)
+    return [_nachschlag_form(db, art, o, q, loc, False) for o in objekte[(seite - 1) * groesse: seite * groesse]], gesamt
+
+
+def nachschlag_eins(db, art, handle, q):
+    ein, _mehr = _ARTEN[art]
+    if not getattr(db, f"has_{ein}_handle")(handle):
+        raise Fehler(404, "Not found")
+    return _nachschlag_form(db, art, getattr(db, f"get_{ein}_from_handle")(handle), q, _sprache(q.get("locale")), True)
 
 
 # ── Verteiler ──────────────────────────────────────────────────────────────
@@ -578,6 +778,12 @@ class Dienst:
             if q.get("profile"):
                 d["profile"] = medium_profil(db, medium)
             return 200, d, {}
+        m = re.fullmatch(r"/api/(places|sources|repositories|citations|notes)/(?:([0-9a-f]+)/)?", p)
+        if m and methode == "GET":
+            if m.group(2):
+                return 200, nachschlag_eins(db, m.group(1), m.group(2), q), {}
+            aus, gesamt = nachschlag_liste(db, m.group(1), q)
+            return 200, aus, {"X-Total-Count": str(gesamt)}
         m = re.fullmatch(r"/api/events/([0-9a-f]+)/", p)
         if m and methode == "GET":
             if not db.has_event_handle(m.group(1)):
@@ -612,8 +818,9 @@ class Dienst:
             "default_person": db.get_default_handle(),
             "gramps": {"version": "desktop"},
             "gramps_webapi": {"schema": "3.26.0", "version": "3.26.0"},  # gwAnd prüft auf Version 3
-            # features: was gwAnd über Gramps Web hinaus abfragen kann (proposals = /api/desktop/proposals/)
-            "server": {"name": "api4gramps-desktop", "features": ["proposals"]},
+            # features: woran gwAnd erkennt, was dieser Dienst kann. proposals = /api/desktop/proposals/ (eigene
+            # Erweiterung); lookup = Orte, Quellen, Archive, Zitate und Notizen lesen wie bei Gramps Web
+            "server": {"name": "api4gramps-desktop", "features": ["proposals", "lookup"]},
             "locale": {"lang": "de_DE", "language": "de"},
             "object_counts": {"people": db.get_number_of_people(), "events": db.get_number_of_events(),
                               "families": db.get_number_of_families(), "media": db.get_number_of_media(),
