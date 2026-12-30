@@ -21,9 +21,8 @@ with Gramps 6.0.8. Connecting by QR code needs gwAnd 1.5 or later. gwAnd 1.5.2 o
 versions show an error instead of the sign-in when a phone is disconnected. Proposals for families need gwAnd 1.6.1
 or later, which also lists what is waiting in Gramps Desktop. Places, sources and repositories need gwAnd 1.6.2 or
 later and Mobile Access 0.5.1 or later, the relationship between two people gwAnd 1.6.3 or later and Mobile Access
-0.5.2 or later, the blog gwAnd 1.7 or later and Mobile Access 0.5.3 or later. Places, sources, repositories and the
-relationship were tested inside Gramps with a tablet; the blog so far only with a development build of gwAnd and
-the test server of this repository.
+0.5.2 or later, the blog gwAnd 1.7 or later and Mobile Access 0.5.3 or later. All of these were tested inside
+Gramps with a tablet.
 
 ## How it works
 
