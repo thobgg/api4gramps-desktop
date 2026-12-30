@@ -21,8 +21,9 @@ Windows mit Gramps 6.0.8. Verbinden per QR-Code braucht gwAnd ab Version 1.5. Em
 Fassungen zeigen nach dem Trennen eines Handys einen Fehler statt der Anmeldung. Vorschläge für Familien brauchen
 gwAnd ab 1.6.1, das auch anzeigt, was in Gramps Desktop noch wartet. Orte, Quellen und Archive brauchen gwAnd ab
 1.6.2 und Mobile Access ab 0.5.1, die Verwandtschaft zwischen zwei Personen gwAnd ab 1.6.3 und Mobile Access ab
-0.5.2, der Blog gwAnd ab 1.7 und Mobile Access ab 0.5.3; getestet wurde alles drei mit Entwicklungsständen von gwAnd
-und dem Testserver dieses Repositorys, noch nicht in Gramps selbst mit einem Handy.
+0.5.2, der Blog gwAnd ab 1.7 und Mobile Access ab 0.5.3. Orte, Quellen, Archive und die Verwandtschaft wurden in
+Gramps selbst mit einem Tablet getestet, der Blog bisher nur mit einem Entwicklungsstand von gwAnd und dem
+Testserver dieses Repositorys.
 
 ## So funktioniert es
 
