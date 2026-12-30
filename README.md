@@ -16,13 +16,13 @@ Not an official project of Gramps or Gramps Web.
 
 The pictures show the fictional demo tree "Falkenrath" (CC0) on a tablet.
 
-**Status: preview.** Version 0.5.2 tested on Linux with Gramps 6.0.6 and a phone; version 0.1.0 also on Windows
+**Status: preview.** Version 0.5.3 tested on Linux with Gramps 6.0.6 and a phone; version 0.1.0 also on Windows
 with Gramps 6.0.8. Connecting by QR code needs gwAnd 1.5 or later. gwAnd 1.5.2 or later is recommended: older
 versions show an error instead of the sign-in when a phone is disconnected. Proposals for families need gwAnd 1.6.1
 or later, which also lists what is waiting in Gramps Desktop. Places, sources and repositories need gwAnd 1.6.2 or
 later and Mobile Access 0.5.1 or later, the relationship between two people gwAnd 1.6.3 or later and Mobile Access
-0.5.2 or later; both were tested with development builds of gwAnd and the test server of this repository, not yet
-inside Gramps with a phone.
+0.5.2 or later, the blog gwAnd 1.7 or later and Mobile Access 0.5.3 or later; all three were tested with development
+builds of gwAnd and the test server of this repository, not yet inside Gramps with a phone.
 
 ## How it works
 
@@ -88,7 +88,9 @@ already has open.
 
 - Places, sources, repositories, citations and notes can be read, but not changed. gwAnd shows them from version
   1.6.2 on; gwAnd up to 1.6.1 does not ask for them with Gramps Desktop and shows a hint in its "More" tab instead.
-  The relationship to the home person and between two people is shown from gwAnd 1.6.3 on. The history of
+  The relationship to the home person and between two people is shown from gwAnd 1.6.3 on. The blog works as in
+  Gramps Web: a post is a source with the tag "Blog" (title, author, the first note as text, the pictures of its
+  gallery, an attribute "Date" as YYYY-MM-DD); gwAnd shows the posts from version 1.7 on. The history of
   changes, reports, DNA matches and the export are not available; gwAnd 1.6.3 or later hides them with Gramps
   Desktop and keeps bookmarks on the phone.
 - Until a proposal is accepted, gwAnd shows the previous state, and a new person cannot be opened or edited further.
