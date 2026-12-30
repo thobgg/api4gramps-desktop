@@ -127,6 +127,24 @@ class SucheTest(Grundlage):
                 self.dienst.bearbeite(methode, f"/api/sources/{ort.handle}/", {"Authorization": f"Bearer {self.token}"}, b"{}")
             self.assertEqual(f.exception.status, 422)
 
+    def test_verwandtschaft(self):
+        from webapi import Fehler
+        fam = next(f for f in self.db.iter_families()
+                   if f.get_father_handle() and f.get_mother_handle() and f.get_child_ref_list())
+        vater, kind = fam.get_father_handle(), fam.get_child_ref_list()[0].ref
+        _, eins, _ = self.hole(f"/api/relations/{kind}/{vater}", locale="de")  # as gwAnd asks, without "/"
+        self.assertEqual(eins, {"relationship_string": "Vater", "distance_common_origin": 1, "distance_common_other": 0})
+        self.assertEqual(self.hole(f"/api/relations/{kind}/{vater}", locale="en")[1]["relationship_string"], "father")
+        _, alle, _ = self.hole(f"/api/relations/{kind}/{vater}/all", locale="de")
+        self.assertEqual(alle, [{"relationship_string": "Vater", "common_ancestors": [vater]}])
+        _, paar, _ = self.hole(f"/api/relations/{vater}/{fam.get_mother_handle()}/all", locale="de")
+        self.assertEqual(paar[0], {"relationship_string": "Ehefrau", "common_ancestors": []})
+        self.assertEqual(self.hole(f"/api/relations/{kind}/{kind}", locale="de")[1]["relationship_string"], "")
+        with self.assertRaises(Fehler) as f:
+            self.hole(f"/api/relations/{kind}/abc123")
+        self.assertEqual(f.exception.status, 404)
+        self.assertIn("relations", self.hole("/api/metadata/")[1]["server"]["features"])
+
 
 @unittest.skipUnless(URL, "MA_WEB_URL nicht gesetzt")
 class NachschlagenVergleichTest(Grundlage):
@@ -279,6 +297,36 @@ class NachschlagenVergleichTest(Grundlage):
             self.beide(f"/api/places/{h[name]}", {"profile": "all", "locale": "de"}, ohne=("change", "gramps_id"))
         self.beide("/api/places", {"page": 1, "pagesize": 60, "sort": "title", "locale": "de", "profile": "self",
                                                      "rules": like("name.value", "Zz")}, ohne=("change", "gramps_id"), nach_handle=True)
+
+    def test_verwandtschaft(self):
+        """From the home person to every 7th person, both forms, German and English."""
+        start = self.db.get_default_person() or self.db.get_person_from_gramps_id("I0001")
+        andere = sorted(self.db.get_person_handles())[::7] + [start.handle]
+        verwandt = 0
+        for sprache in ("de", "en"):
+            for h in andere:
+                pfad = f"/api/relations/{start.handle}/{h}"
+                eins = self.beide(pfad, {"locale": sprache})
+                verwandt += bool(eins["relationship_string"])
+                sw, w, _ = self.web.anfrage("GET", pfad + "/all", {"locale": sprache})
+                sm, m, _ = self.dienst.bearbeite("GET", f"{pfad}/all?locale={sprache}",
+                                                 {"Authorization": f"Bearer {self.token}"}, b"")
+                self.assertEqual((sw, sm), (200, 200), pfad)
+                for x in w + m:  # the order of the common ancestors is not fixed
+                    x.get("common_ancestors", []).sort()
+                # Gramps Web names a partner in the language of the server ("wife"), whatever was asked for;
+                # here it is in the language asked for. Everything else is the same.
+                partner = [x for x in m if x and not x["common_ancestors"]]
+                if partner:
+                    self.assertEqual(len(m), len(w), pfad)
+                    self.assertEqual([x for x in m if x not in partner],
+                                     [x for x in w if x.get("common_ancestors")], pfad)
+                    if sprache == "de":
+                        self.assertIn(partner[0]["relationship_string"], ("Ehefrau", "Ehemann"), pfad)
+                else:
+                    self.assertEqual(m, w, (pfad, sprache))
+        self.assertGreater(verwandt, 20)
+        self.assertEqual(self.web.anfrage("GET", f"/api/relations/{start.handle}/abc")[0], 404)
 
 
 if __name__ == "__main__":

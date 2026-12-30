@@ -234,6 +234,26 @@ def _verwandtschaft(db, von, zu, loc):
     return get_relationship_calculator(reinit=True, clocale=loc).get_one_relationship(db, von, zu, olocale=loc) or ""
 
 
+def verwandtschaft(db, h1, h2, q, alle):
+    """What gwAnd asks for: /api/relations/<h1>/<h2> (the closest relationship, for the head of a profile) and
+    …/all (every relationship with the common ancestors). Shape recorded from Gramps Web 3.26.0, computed by the
+    relationship calculator of Gramps."""
+    from gramps.gen.relationship import get_relationship_calculator
+    for h in (h1, h2):
+        if not db.has_person_handle(h):
+            raise Fehler(404, f"Person {h} not found")
+    von, zu = db.get_person_from_handle(h1), db.get_person_from_handle(h2)
+    loc = _sprache(q.get("locale"))
+    rechner = get_relationship_calculator(reinit=True, clocale=loc)
+    if not alle:
+        text, a, b = rechner.get_one_relationship(db, von, zu, extra_info=True, olocale=loc)
+        return {"relationship_string": text or "", "distance_common_origin": a, "distance_common_other": b}
+    rechner._locale = loc  # get_all_relationships takes no language; it uses the one of the last call
+    texte, vorfahren = rechner.get_all_relationships(db, von, zu)
+    # Gramps Web answers [{}] if there is no relationship; gwAnd drops entries without text and ancestors
+    return [{"relationship_string": t, "common_ancestors": list(v)} for t, v in zip(texte, vorfahren)] or [{}]
+
+
 def lebenslauf(db, person, sprache=None):
     loc = _sprache(sprache)
 
@@ -785,6 +805,9 @@ class Dienst:
                 return 200, nachschlag_eins(db, m.group(1), m.group(2), q), {}
             aus, gesamt = nachschlag_liste(db, m.group(1), q)
             return 200, aus, {"X-Total-Count": str(gesamt)}
+        m = re.fullmatch(r"/api/relations/([0-9a-f]+)/([0-9a-f]+)/(all/)?", p)
+        if m and methode == "GET":
+            return 200, verwandtschaft(db, m.group(1), m.group(2), q, bool(m.group(3))), {}
         m = re.fullmatch(r"/api/events/([0-9a-f]+)/", p)
         if m and methode == "GET":
             if not db.has_event_handle(m.group(1)):
@@ -820,8 +843,9 @@ class Dienst:
             "gramps": {"version": "desktop"},
             "gramps_webapi": {"schema": "3.26.0", "version": "3.26.0"},  # gwAnd prüft auf Version 3
             # features: woran gwAnd erkennt, was dieser Dienst kann. proposals = /api/desktop/proposals/ (eigene
-            # Erweiterung); lookup = Orte, Quellen, Archive, Zitate und Notizen lesen wie bei Gramps Web
-            "server": {"name": "api4gramps-desktop", "features": ["proposals", "lookup"]},
+            # Erweiterung); lookup = Orte, Quellen, Archive, Zitate und Notizen lesen wie bei Gramps Web;
+            # relations = /api/relations/<h1>/<h2> und …/all
+            "server": {"name": "api4gramps-desktop", "features": ["proposals", "lookup", "relations"]},
             "locale": {"lang": "de_DE", "language": "de"},
             "object_counts": {"people": db.get_number_of_people(), "events": db.get_number_of_events(),
                               "families": db.get_number_of_families(), "media": db.get_number_of_media(),
