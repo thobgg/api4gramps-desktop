@@ -525,15 +525,19 @@ def _feld(d, pfad):
 
 
 def _abfrage(rules):
-    """The one MatchesQuery of gwAnd: -> ("handles", [..]) or ("like", field, text)."""
+    """The filters of gwAnd: one MatchesQuery -> ("handles", [..]) or ("like", field, text); one HasTag (the blog:
+    sources with the tag "Blog") -> ("tag", name)."""
     try:
         r = json.loads(rules)
         regeln = r.get("rules", [])
-        wert = regeln[0]["values"][0] if len(regeln) == 1 and regeln[0].get("name") == "MatchesQuery" else None
+        name = regeln[0].get("name") if len(regeln) == 1 else None
+        wert = regeln[0]["values"][0] if name in ("MatchesQuery", "HasTag") else None
     except (ValueError, AttributeError, KeyError, IndexError, TypeError):
         raise Fehler(400, "Invalid rules")
     if not isinstance(wert, str) or r.get("invert"):
         raise Fehler(400, _("This filter is not supported yet"))
+    if name == "HasTag":
+        return "tag", wert
     m = re.fullmatch(r"handle in \[(.*)\]", wert)
     if m:
         return "handles", list(dict.fromkeys(re.findall(r'"([0-9a-f]+)"', m.group(1))))
@@ -659,6 +663,9 @@ def nachschlag_liste(db, art, q):
         abfrage = _abfrage(q["rules"])
         if abfrage[0] == "handles":
             objekte = [hole(h) for h in abfrage[1] if hat(h)]
+        elif abfrage[0] == "tag":  # the name as it is written, like the filter rule of Gramps
+            tag = db.get_tag_from_name(abfrage[1])
+            objekte = [o for o in getattr(db, f"iter_{mehr}")() if tag and tag.handle in o.get_tag_list()]
         else:
             feld, text = abfrage[1], _klein(abfrage[2])
             objekte = [o for o in getattr(db, f"iter_{mehr}")()
@@ -844,8 +851,9 @@ class Dienst:
             "gramps_webapi": {"schema": "3.26.0", "version": "3.26.0"},  # gwAnd prüft auf Version 3
             # features: woran gwAnd erkennt, was dieser Dienst kann. proposals = /api/desktop/proposals/ (eigene
             # Erweiterung); lookup = Orte, Quellen, Archive, Zitate und Notizen lesen wie bei Gramps Web;
-            # relations = /api/relations/<h1>/<h2> und …/all
-            "server": {"name": "api4gramps-desktop", "features": ["proposals", "lookup", "relations"]},
+            # relations = /api/relations/<h1>/<h2> und …/all; blog = Quellenliste nach Tag (HasTag), so liest
+            # gwAnd die Blogbeiträge von Gramps Web (Quellen mit dem Tag „Blog“)
+            "server": {"name": "api4gramps-desktop", "features": ["proposals", "lookup", "relations", "blog"]},
             "locale": {"lang": "de_DE", "language": "de"},
             "object_counts": {"people": db.get_number_of_people(), "events": db.get_number_of_events(),
                               "families": db.get_number_of_families(), "media": db.get_number_of_media(),

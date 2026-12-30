@@ -145,6 +145,32 @@ class SucheTest(Grundlage):
         self.assertEqual(f.exception.status, 404)
         self.assertIn("relations", self.hole("/api/metadata/")[1]["server"]["features"])
 
+    def test_quellen_mit_tag(self):
+        """The blog of Gramps Web: sources with the tag "Zzprobe"."""
+        from gramps.gen.db import DbTxn
+        from gramps.gen.lib import Tag
+        quellen = sorted(self.db.get_source_handles())[:2]
+        with DbTxn("test", self.db) as trans:
+            tag = Tag()
+            tag.set_name("Zzprobe")
+            self.db.add_tag(tag, trans)
+            for h in quellen:
+                q = self.db.get_source_from_handle(h)
+                q.add_tag(tag.handle)
+                self.db.commit_source(q, trans)
+
+        def mit(name, art="sources"):
+            rules = json.dumps({"rules": [{"name": "HasTag", "values": [name]}]})
+            return self.hole(f"/api/{art}/", rules=rules, keys="handle,gramps_id,attribute_list,change,private")
+        _, liste, kopf = mit("Zzprobe")
+        self.assertEqual(sorted(x["handle"] for x in liste), quellen)
+        self.assertEqual(set(liste[0]), {"handle", "gramps_id", "attribute_list", "change", "private"})
+        self.assertEqual(kopf["X-Total-Count"], "2")
+        self.assertEqual(mit("zzprobe")[1], [])  # the name as it is written
+        self.assertEqual(mit("Gibtsnicht")[1], [])
+        self.assertEqual(mit("Zzprobe", "notes")[1], [])
+        self.assertIn("blog", self.hole("/api/metadata/")[1]["server"]["features"])
+
 
 @unittest.skipUnless(URL, "MA_WEB_URL nicht gesetzt")
 class NachschlagenVergleichTest(Grundlage):
@@ -327,6 +353,25 @@ class NachschlagenVergleichTest(Grundlage):
                     self.assertEqual(m, w, (pfad, sprache))
         self.assertGreater(verwandt, 20)
         self.assertEqual(self.web.anfrage("GET", f"/api/relations/{start.handle}/abc")[0], 404)
+
+    def test_blog(self):
+        """What gwAnd asks for the blog: the sources with the tag, then the posts with notes and pictures."""
+        def mit(name):
+            return {"rules": json.dumps({"rules": [{"name": "HasTag", "values": [name]}]}),
+                    "keys": "handle,gramps_id,attribute_list,change,private"}
+        beitraege = self.beide("/api/sources", mit("Blog"), nach_handle=True)
+        if not beitraege:
+            self.skipTest("Auf dem Server liegt kein Beitrag mit dem Tag „Blog“")
+        self.assertEqual(self.beide("/api/sources", mit("blog")), [])
+        self.assertEqual(self.beide("/api/sources", mit("Gibtsnicht")), [])
+        handles = [b["handle"] for b in beitraege]
+        voll = self.beide("/api/sources", {"rules": handles_in(handles), "locale": "de", "profile": "all",
+                                           "extend": "all"}, nach_handle=True)  # gwAnd orders the posts itself
+        self.assertTrue(any(b["extended"]["notes"] and b["extended"]["media"] for b in voll))
+        for h in handles:
+            self.beide(f"/api/sources/{h}", {"locale": "de", "profile": "all", "extend": "all"})
+            for n in self.db.get_source_from_handle(h).get_note_list():
+                self.beide(f"/api/notes/{n}", {"locale": "de"})
 
 
 if __name__ == "__main__":
