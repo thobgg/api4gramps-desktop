@@ -16,12 +16,13 @@ Kein offizielles Projekt von Gramps oder Gramps Web.
 
 Die Bilder zeigen den erfundenen Demo-Baum „Falkenrath“ (CC0) auf einem Tablet.
 
-**Stand: Vorschau.** Version 0.5.1 getestet unter Linux mit Gramps 6.0.6 und einem Handy, Version 0.1.0 auch unter
+**Stand: Vorschau.** Version 0.5.2 getestet unter Linux mit Gramps 6.0.6 und einem Handy, Version 0.1.0 auch unter
 Windows mit Gramps 6.0.8. Verbinden per QR-Code braucht gwAnd ab Version 1.5. Empfohlen ist gwAnd ab 1.5.2: Ältere
 Fassungen zeigen nach dem Trennen eines Handys einen Fehler statt der Anmeldung. Vorschläge für Familien brauchen
 gwAnd ab 1.6.1, das auch anzeigt, was in Gramps Desktop noch wartet. Orte, Quellen und Archive brauchen gwAnd ab
-1.6.2 und Mobile Access ab 0.5.1; getestet wurden sie mit einem Entwicklungsstand von gwAnd 1.6.2 und dem Testserver
-dieses Repositorys, noch nicht in Gramps selbst mit einem Handy.
+1.6.2 und Mobile Access ab 0.5.1, die Verwandtschaft zwischen zwei Personen gwAnd ab 1.6.3 und Mobile Access ab
+0.5.2; getestet wurde beides mit Entwicklungsständen von gwAnd und dem Testserver dieses Repositorys, noch nicht in
+Gramps selbst mit einem Handy.
 
 ## So funktioniert es
 
@@ -95,7 +96,9 @@ die Gramps ohnehin offen hat.
 
 - Orte, Quellen, Archive, Zitate und Notizen lassen sich lesen, aber nicht ändern. gwAnd zeigt sie ab Version 1.6.2;
   gwAnd bis 1.6.1 fragt sie bei Gramps Desktop nicht ab und zeigt im Reiter „Mehr“ stattdessen einen Hinweis. Der
-  Änderungsverlauf steht nicht zur Verfügung.
+  Verwandtschaft zur Startperson und zwischen zwei Personen zeigt gwAnd ab 1.6.3. Änderungsverlauf, Berichte,
+  DNA-Treffer und der Export stehen nicht zur Verfügung; gwAnd ab 1.6.3 blendet sie bei Gramps Desktop aus und
+  merkt sich Lesezeichen auf dem Handy.
 - Bis ein Vorschlag übernommen ist, zeigt gwAnd den vorigen Stand, und eine neue Person lässt sich noch nicht öffnen
   oder weiter bearbeiten.
 - Handy und Rechner müssen sich gegenseitig erreichen. Gastnetze und viele öffentliche Netze trennen Geräte
