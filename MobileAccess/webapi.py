@@ -327,6 +327,46 @@ def _personenregel(name):
     raise Fehler(400, _("This filter is not supported yet") + f": {name}")
 
 
+def _mitglieder(db, familie, eltern=True, kinder=True):
+    if not db.has_family_handle(familie):
+        return []
+    f = db.get_family_from_handle(familie)
+    return ([h for h in (f.get_father_handle(), f.get_mother_handle()) if h] if eltern else []) + \
+        ([c.ref for c in f.get_child_ref_list()] if kinder else [])
+
+
+def umkreis(db, gramps_id, schritte):
+    """
+    Handles of the people up to `schritte` steps away from a person. One step leads to everybody in a family of the
+    person: partners and children, parents, siblings and half-siblings. This is what the rule DegreesOfSeparation of Gramps Web
+    answered to test queries; Gramps Desktop has no such rule. gwAnd draws its relationship chart from it.
+    """
+    person = db.get_person_from_gramps_id(gramps_id)
+    if person is None:
+        return set()
+    gefunden, rand = {person.handle}, [person.handle]
+    for _ in range(schritte):
+        naechste = []
+        for h in rand:
+            p = db.get_person_from_handle(h)
+            nachbarn = []
+            for fh in p.get_family_handle_list():  # partners and children
+                nachbarn += _mitglieder(db, fh)
+            for fh in p.get_parent_family_handle_list():  # parents, siblings and half-siblings
+                eltern = _mitglieder(db, fh, kinder=False)
+                nachbarn += _mitglieder(db, fh)
+                for e in eltern:
+                    if db.has_person_handle(e):
+                        for fh2 in db.get_person_from_handle(e).get_family_handle_list():
+                            nachbarn += _mitglieder(db, fh2, eltern=False)
+            for n in nachbarn:
+                if n not in gefunden and db.has_person_handle(n):
+                    gefunden.add(n)
+                    naechste.append(n)
+        rand = naechste
+    return gefunden
+
+
 def personen_nach_regeln(db, regeln):
     """
     Flat filter like Gramps Web: {"function": "and|or|one", "invert": bool, "rules": [{"name", "values", "regex"}]}.
@@ -349,6 +389,13 @@ def personen_nach_regeln(db, regeln):
         if regel["name"] == "MatchesQuery":
             mengen.append(set(re.findall(r'"([0-9a-f]+)"', (regel.get("values") or [""])[0])))
             continue
+        if regel["name"] == "DegreesOfSeparation":
+            try:
+                werte = regel.get("values") or []
+                mengen.append(umkreis(db, str(werte[0]), int(str(werte[1]))))
+            except (IndexError, ValueError):
+                raise Fehler(422, "Rule DegreesOfSeparation could not be evaluated")
+            continue
         cls = _personenregel(regel["name"])
         werte = [str(v) for v in regel.get("values", [])][: len(cls.labels)]
         filt = GenericFilterFactory("Person")()
@@ -365,7 +412,7 @@ def personen_nach_regeln(db, regeln):
         treffer = set(alle).intersection(*mengen)
     if r.get("invert"):
         treffer = set(alle) - treffer
-    return [h for h in alle if h in treffer]
+    return sorted(treffer, key=lambda h: db.get_person_from_handle(h).gramps_id)  # the order of Gramps Web
 
 
 # Limits for a request, checked before anybody has signed in. gwAnd sends a few kilobytes of JSON at most.
@@ -971,10 +1018,11 @@ class Dienst:
             # gwAnd die Blogbeiträge von Gramps Web (Quellen mit dem Tag „Blog“); bookmarks = gemerkte Personen
             # lesen und ändern (/api/bookmarks/people/…); export = /api/exporters/<gramps|ged|csv>/file;
             # lists = Ereignisse, Familien und Notizen als Listen mit Filtern und ihre Seiten (Modul listen);
-            # search = /api/search/ (Modul suche)
+            # search = /api/search/ (Modul suche); connections = Personenregeln DegreesOfSeparation (umkreis) und
+            # RelationshipPathBetween (Regel von Gramps) für das Beziehungsdiagramm von gwAnd
             "server": {"name": "api4gramps-desktop",
                        "features": ["proposals", "lookup", "relations", "blog", "bookmarks", "export", "lists",
-                                    "search"]},
+                                    "search", "connections"]},
             "locale": {"lang": "de_DE", "language": "de"},
             "object_counts": {"people": db.get_number_of_people(), "events": db.get_number_of_events(),
                               "families": db.get_number_of_families(), "media": db.get_number_of_media(),

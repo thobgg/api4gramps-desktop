@@ -232,6 +232,72 @@ class SucheTest(Lokal):
         self.assertIn("lists", features)
 
 
+DIAGRAMM = dict(profile="self", extend="primary_parent_family,family_list,parent_family_list",
+                keys="handle,gramps_id,profile,extended")
+
+
+def oder(*paare):
+    return regeln(*paare, function="or")
+
+
+class VerbindungTest(Lokal):
+    """What gwAnd asks for its relationship chart (server feature "connections")."""
+
+    def umkreis(self, gramps_id, schritte):
+        status, liste, gesamt = self.frage("/api/people/", rules=oder(("DegreesOfSeparation", [gramps_id, schritte])),
+                                           **DIAGRAMM)
+        self.assertEqual(status, 200, liste)
+        self.assertEqual(int(gesamt), len(liste))
+        return liste
+
+    def test_schritte(self):
+        from gramps.gen.lib import Family
+        ich = self.person
+        fam = next(f for f in self.db.iter_families() if f.get_father_handle() and f.get_mother_handle()
+                   and len(f.get_child_ref_list()) > 1)
+        kind = self.db.get_person_from_handle(fam.get_child_ref_list()[0].ref)
+        self.assertEqual([p["handle"] for p in self.umkreis(kind.gramps_id, 0)], [kind.handle])
+        eins = {p["handle"] for p in self.umkreis(kind.gramps_id, 1)}
+        self.assertLessEqual({fam.get_father_handle(), fam.get_mother_handle()}
+                             | {c.ref for c in fam.get_child_ref_list()}, eins)  # parents and siblings
+        for fh in kind.get_family_handle_list():  # partners and children
+            f = self.db.get_family_from_handle(fh)
+            self.assertLessEqual({c.ref for c in f.get_child_ref_list()}, eins)
+        zwei = {p["handle"] for p in self.umkreis(kind.gramps_id, 2)}
+        self.assertLess(eins, zwei)
+        self.assertEqual({p["handle"] for p in self.umkreis(kind.gramps_id, "2")}, zwei)
+        self.assertEqual(self.umkreis("I99999", 2), [])
+        self.assertEqual(ich.gramps_id, self.umkreis(ich.gramps_id, 0)[0]["gramps_id"])
+
+    def test_form_fuer_das_diagramm(self):
+        fam = next(f for f in self.db.iter_families() if f.get_father_handle() and f.get_child_ref_list())
+        kind = self.db.get_person_from_handle(fam.get_child_ref_list()[0].ref)
+        liste = self.umkreis(kind.gramps_id, 1)
+        self.assertEqual([p["gramps_id"] for p in liste], sorted(p["gramps_id"] for p in liste))
+        p = next(p for p in liste if p["handle"] == kind.handle)
+        self.assertEqual(set(p), {"handle", "gramps_id", "profile", "extended"})
+        self.assertEqual(set(p["extended"]), {"primary_parent_family", "families", "parent_families"})
+        eltern = p["extended"]["primary_parent_family"]
+        self.assertEqual(eltern["handle"], kind.get_parent_family_handle_list()[0])
+        self.assertIn("father_handle", eltern)
+        self.assertEqual(set(eltern["child_ref_list"][0]) >= {"ref", "frel", "mrel"}, True)
+        self.assertEqual(len(p["extended"]["families"]), len(kind.get_family_handle_list()))
+
+    def test_weg_zwischen_zwei_personen(self):
+        fam = next(f for f in self.db.iter_families() if f.get_father_handle() and f.get_child_ref_list())
+        vater = self.db.get_person_from_handle(fam.get_father_handle())
+        kind = self.db.get_person_from_handle(fam.get_child_ref_list()[0].ref)
+        status, liste, _ = self.frage("/api/people/", **DIAGRAMM,
+                                      rules=oder(("RelationshipPathBetween", [kind.gramps_id, vater.gramps_id])))
+        self.assertEqual(status, 200, liste)
+        self.assertLessEqual({kind.handle, vater.handle}, {p["handle"] for p in liste})
+
+    def test_fehler_und_merkmal(self):
+        for werte in (["I0001"], ["I0001", "x"], ["I0001", 2.5], []):
+            self.assertEqual(self.frage("/api/people/", rules=oder(("DegreesOfSeparation", werte)))[0], 422, werte)
+        self.assertIn("connections", self.frage("/api/metadata/")[1]["server"]["features"])
+
+
 _SPANNE = re.compile(r"^(um |about )?\(?(\d+ \w+(, \d+ \w+)*)\)?$")
 
 
@@ -340,6 +406,30 @@ class VergleichTest(Lokal):
             handles = sorted(o.handle for o in getattr(self.db, f"iter_{art}")())[::schritt]
             for h in handles:
                 self.beide(f"/api/{art}/{h}", **voll)
+
+    def test_verbindungen(self):
+        def handles(frage, **q):
+            status, antwort, gesamt = frage("/api/people/", **q)
+            self.assertEqual(status, 200, (q, antwort))
+            return [p["handle"] for p in antwort], gesamt
+        ids = sorted(p.gramps_id for p in self.db.iter_people())
+        for i, gramps_id in enumerate(ids[::13]):
+            for schritte in (0, 1, 2, 3, 4, 6)[i % 2::2]:
+                q = dict(rules=oder(("DegreesOfSeparation", [gramps_id, schritte])), keys="handle")
+                self.assertEqual(handles(self.frage, **q), handles(lambda p, **q: self.web.anfrage("GET", p, q), **q),
+                                 (gramps_id, schritte))
+        for a, b in (("I0064", "I0001"), ("I0001", "I0064"), ("I0001", "I0300"), ("I0001", "I0001"), ("I0001", "I9999")):
+            q = dict(rules=oder(("RelationshipPathBetween", [a, b])), keys="handle")
+            self.assertEqual(handles(self.frage, **q), handles(lambda p, **q: self.web.anfrage("GET", p, q), **q), (a, b))
+        q = dict(rules=oder(("DegreesOfSeparation", ["I0064", 1]), ("RelationshipPathBetween", ["I0064", "I0001"])),
+                 keys="handle")
+        self.assertEqual(handles(self.frage, **q), handles(lambda p, **q: self.web.anfrage("GET", p, q), **q))
+        for werte in (["I0064"], ["I0064", 2.5]):
+            q = dict(rules=oder(("DegreesOfSeparation", werte)))
+            self.assertEqual(self.frage("/api/people/", **q)[0], self.web.anfrage("GET", "/api/people/", q)[0], werte)
+        # the families the chart is drawn from; "profile" is left out: Gramps Web fills more of it
+        q = dict(rules=oder(("DegreesOfSeparation", ["I0064", 2])), extend=DIAGRAMM["extend"], keys="handle,extended")
+        self.beide("/api/people/", **q)
 
     def test_suche_gleiche_treffer(self):
         def menge(frage, query):
