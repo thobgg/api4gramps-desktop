@@ -23,9 +23,13 @@ Nur Gramps-Bibliothek und Python-Standardbibliothek. Eigene Umsetzung; Antwortfo
 der Gramps Web API 3.26.0 (keine Codeübernahme aus gramps-web-api, AGPL).
 Alle Funktionen hier erwarten, im Thread des Baums aufgerufen zu werden (sqlite3 prüft den Thread).
 """
+import importlib
 import json
+import os
 import re
 import secrets
+import tempfile
+import time
 from urllib.parse import parse_qs, urlparse
 
 import gramps.gen.lib as glib
@@ -698,6 +702,27 @@ def nachschlag_eins(db, art, handle, q):
 EREIGNIS_TYPEN = [EventType(i).xml_str() for i, _, _ in EventType._DATAMAP]
 
 
+# Export formats: what gwAnd offers and Gramps Desktop brings along (module in gramps.plugins.export, function, type
+# of the file as Gramps Web names it). GEDCOM 7 ("ged7") is not part of Gramps 6.0.
+EXPORTE = {"gramps": ("exportxml", "export_data", "application/x-gramps-xml"),
+           "ged": ("exportgedcom", "export_data", "application/x-gedcom"),
+           "csv": ("exportcsv", "exportData", "text/x-comma-separated-values; charset=utf-8")}
+EXPORT_BLEIBT_SEKUNDEN = 900  # how long a finished file waits for the phone
+
+
+def exportieren(db, fmt):
+    """The whole tree as a file, written by the exporter of Gramps Desktop -> bytes."""
+    from gramps.gen.user import User
+    modul, funktion, _mime = EXPORTE[fmt]
+    with tempfile.TemporaryDirectory() as ordner:
+        pfad = os.path.join(ordner, "export." + fmt)
+        ok = getattr(importlib.import_module("gramps.plugins.export." + modul), funktion)(db, pfad, User())
+        if not ok or not os.path.isfile(pfad):
+            raise Fehler(500, "Export failed")
+        with open(pfad, "rb") as f:
+            return f.read()
+
+
 class Dienst:
     def __init__(self, db, passwort, baumname, vorschlaege=None, kopplungen=None):
         self.db, self.passwort, self.baumname = db, passwort, baumname
@@ -706,6 +731,60 @@ class Dienst:
         # Aufruf nach jeder erfolgreichen Anmeldung: das Gramplet tauscht dann den Code (Einmal-Code fürs Koppeln)
         self.nach_anmeldung = None
         self.vorschlaege = vorschlaege
+        # Called after the phone changed the bookmarks: the Gramplet then redraws the menu of Gramps
+        self.nach_lesezeichen = None
+        self.exporte = {}  # id of the task -> (name in the address, name for the phone, type, bytes, time)
+
+    def export_starten(self, fmt):
+        """Like Gramps Web: the answer names a task, the task names the file. Here the file is ready at once."""
+        if fmt not in EXPORTE:
+            raise Fehler(404, "Not Found")
+        jetzt = time.time()
+        self.exporte = {}  # one file at a time: a tree can be large
+        daten = exportieren(self.db, fmt)
+        aufgabe = secrets.token_hex(16)
+        baum = re.sub(r"[^A-Za-z0-9_-]+", "-", self.baumname).strip("-") or "tree"
+        self.exporte[aufgabe] = (f"{secrets.token_hex(16)}.{fmt}", f"{baum}-{time.strftime('%Y-%m-%d')}.{fmt}",
+                                 EXPORTE[fmt][2], daten, jetzt)
+        return {"task": {"href": f"/api/tasks/{aufgabe}", "id": aufgabe}}
+
+    def _export_gueltig(self):
+        self.exporte = {k: v for k, v in self.exporte.items() if time.time() - v[4] < EXPORT_BLEIBT_SEKUNDEN}
+
+    def aufgabe(self, aufgabe):
+        self._export_gueltig()
+        if aufgabe not in self.exporte:
+            raise Fehler(404, "Not found")
+        adresse, name, _mime, _daten, _zeit = self.exporte[aufgabe]
+        fmt = adresse.rsplit(".", 1)[1]
+        ergebnis = json.dumps({"file_name": name, "file_type": "." + fmt,
+                               "url": f"/api/exporters/{fmt}/file/processed/{adresse}", "messages": []})
+        return {"state": "SUCCESS", "status": "succeeded", "task_id": aufgabe, "info": ergebnis, "result": ergebnis,
+                "result_object": json.loads(ergebnis)}
+
+    def export_datei(self, fmt, adresse):
+        self._export_gueltig()
+        for name, _fuer_handy, mime, daten, _zeit in self.exporte.values():
+            if name == adresse and adresse.endswith("." + fmt):
+                return daten, mime
+        raise Fehler(404, "Not found")
+
+    def lesezeichen(self, methode, handle):
+        """Bookmarks of people are the bookmarks of Gramps Desktop; Gramps saves them when it closes the tree."""
+        liste = self.db.get_bookmarks()
+        if methode == "PUT":
+            if not self.db.has_person_handle(handle):
+                raise Fehler(404, "Object does not exist")
+            if handle in liste.get():
+                return
+            liste.append(handle)
+        else:
+            if handle not in liste.get():
+                raise Fehler(404, "Bookmark does not exist")
+            liste.remove(handle)
+        self.db.report_bm_change()
+        if self.nach_lesezeichen:
+            self.nach_lesezeichen()
 
     def bearbeite(self, methode, pfad, kopf, rumpf):
         """-> (status, json-objekt, zusatzkopf)"""
@@ -745,8 +824,22 @@ class Dienst:
             return 200, {}, {}
         if p == "/api/types/default/event_types/":
             return 200, EREIGNIS_TYPEN, {}
-        if p == "/api/bookmarks/people/":
+        if p == "/api/bookmarks/people/" and methode == "GET":
             return 200, list(db.get_bookmarks().get()), {}
+        m = re.fullmatch(r"/api/bookmarks/people/([0-9a-f]+)/", p)
+        if m and methode in ("PUT", "DELETE"):
+            self.lesezeichen(methode, m.group(1))
+            return 200, b"", {"Content-Type": "text/html; charset=utf-8"}  # empty, like Gramps Web
+        m = re.fullmatch(r"/api/exporters/([a-z0-9]+)/file/", p)
+        if m and methode == "POST":
+            return 202, self.export_starten(m.group(1)), {}
+        m = re.fullmatch(r"/api/tasks/([0-9a-f]+)/", p)
+        if m and methode == "GET":
+            return 200, self.aufgabe(m.group(1)), {}
+        m = re.fullmatch(r"/api/exporters/([a-z0-9]+)/file/processed/([0-9a-f]+\.[a-z0-9]+)/", p)
+        if m and methode == "GET":
+            daten, mime = self.export_datei(m.group(1), m.group(2))
+            return 200, daten, {"Content-Type": mime}
         if p == "/api/people/" and methode == "GET":
             aus, gesamt = personen_liste(db, q)
             return 200, aus, {"X-Total-Count": str(gesamt)}
@@ -852,8 +945,10 @@ class Dienst:
             # features: woran gwAnd erkennt, was dieser Dienst kann. proposals = /api/desktop/proposals/ (eigene
             # Erweiterung); lookup = Orte, Quellen, Archive, Zitate und Notizen lesen wie bei Gramps Web;
             # relations = /api/relations/<h1>/<h2> und …/all; blog = Quellenliste nach Tag (HasTag), so liest
-            # gwAnd die Blogbeiträge von Gramps Web (Quellen mit dem Tag „Blog“)
-            "server": {"name": "api4gramps-desktop", "features": ["proposals", "lookup", "relations", "blog"]},
+            # gwAnd die Blogbeiträge von Gramps Web (Quellen mit dem Tag „Blog“); bookmarks = gemerkte Personen
+            # lesen und ändern (/api/bookmarks/people/…); export = /api/exporters/<gramps|ged|csv>/file
+            "server": {"name": "api4gramps-desktop",
+                       "features": ["proposals", "lookup", "relations", "blog", "bookmarks", "export"]},
             "locale": {"lang": "de_DE", "language": "de"},
             "object_counts": {"people": db.get_number_of_people(), "events": db.get_number_of_events(),
                               "families": db.get_number_of_families(), "media": db.get_number_of_media(),

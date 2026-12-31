@@ -414,11 +414,19 @@ class MobileAccessGramplet(Gramplet):
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         self.zeige_zustand(True)
         self.dienst.nach_anmeldung = lambda: GLib.idle_add(self.neuer_code)
+        self.dienst.nach_lesezeichen = self.lesezeichen_neu
         self._adressen, self._adresse = [], None
         self.adressen_pruefen()  # zeigt auch QR-Code und Text
         GLib.timeout_add_seconds(5, self.adressen_pruefen)
 
     # ── Vorschlagsliste ─────────────────────────────────────────────────
+    def lesezeichen_neu(self):
+        """The phone changed the bookmarks: redraw the menu, if the view in front shows bookmarks of people."""
+        from gramps.gui.views.bookmarks import PersonBookmarks
+        zeichen = getattr(self.uistate.viewmanager.active_page, "bookmarks", None)
+        if isinstance(zeichen, PersonBookmarks):
+            zeichen.redraw()
+
     def liste_neu(self):
         for liste in (self.listbox, self.verlaufbox):
             for kind in liste.get_children():
