@@ -16,14 +16,15 @@ Kein offizielles Projekt von Gramps oder Gramps Web.
 
 Die Bilder zeigen den erfundenen Demo-Baum „Falkenrath“ (CC0) auf einem Tablet.
 
-**Stand: Vorschau.** Version 0.5.4 getestet unter Linux mit Gramps 6.0.6 und einem Handy, Version 0.1.0 auch unter
+**Stand: Vorschau.** Version 0.6.0 getestet unter Linux mit Gramps 6.0.6 und einem Handy, Version 0.1.0 auch unter
 Windows mit Gramps 6.0.8. Verbinden per QR-Code braucht gwAnd ab Version 1.5. Empfohlen ist gwAnd ab 1.5.2: Ältere
 Fassungen zeigen nach dem Trennen eines Handys einen Fehler statt der Anmeldung. Vorschläge für Familien brauchen
 gwAnd ab 1.6.1, das auch anzeigt, was in Gramps Desktop noch wartet. Orte, Quellen und Archive brauchen gwAnd ab
 1.6.2 und Mobile Access ab 0.5.1, die Verwandtschaft zwischen zwei Personen gwAnd ab 1.6.3 und Mobile Access ab
 0.5.2, der Blog gwAnd ab 1.7 und Mobile Access ab 0.5.3, Lesezeichen und der Export gwAnd ab 1.6.3 und Mobile Access
-ab 0.5.4. All das wurde in Gramps selbst mit einem Tablet getestet; Lesezeichen und Export bisher nur mit einem
-Entwicklungsstand der nächsten gwAnd-Version.
+ab 0.5.4, die Suche und die Listen der Ereignisse, Familien und Notizen gwAnd ab 1.8 und Mobile Access ab 0.6.0.
+All das wurde in Gramps selbst mit einem Tablet getestet; Lesezeichen, Export, Suche und Listen bisher nur mit einem
+Entwicklungsstand von gwAnd 1.8.
 
 ## So funktioniert es
 
@@ -108,6 +109,15 @@ die Gramps ohnehin offen hat.
 - Der Export liefert den ganzen Stammbaum als Gramps XML, GEDCOM 5.5.1 oder CSV, geschrieben von den Exportern von
   Gramps Desktop. Solange reagiert Gramps nicht. GEDCOM 7 gibt es nicht (Gramps 6.0 hat dafür keinen Exporter);
   gwAnd bis 1.7 bietet es noch an und zeigt dann einen Fehler.
+- Die Suche findet ganze Wörter in Namen, Beschreibungen, Notizen, Titeln und Gramps-IDs, ohne Rücksicht auf
+  Groß- und Kleinschreibung und Akzente; gwAnd hängt an das letzte Wort das Zeichen für „beginnt mit“. Sie findet
+  dieselben Einträge wie Gramps Web, zeigt sie aber unter Umständen in anderer Reihenfolge. Datumsangaben und
+  Notizarten werden nicht durchsucht. Der Index liegt nur im Speicher, entsteht bei der ersten Suche und neu, nachdem
+  sich der Stammbaum geändert hat (deutlich unter einer Sekunde bei einem Baum mit 500 Personen; mit großen Bäumen
+  nicht gemessen).
+- Die Listen der Ereignisse, Familien und Notizen werden mit den Filterregeln von Gramps Desktop gefiltert. Wo
+  Gramps Web die Zeit zwischen zwei Daten selbst ausschreibt, verwendet Mobile Access die Schreibweise von Gramps
+  („um 0 Tage“, „1 Tag“).
 - Bis ein Vorschlag übernommen ist, zeigt gwAnd den vorigen Stand, und eine neue Person lässt sich noch nicht öffnen
   oder weiter bearbeiten.
 - Handy und Rechner müssen sich gegenseitig erreichen. Gastnetze und viele öffentliche Netze trennen Geräte

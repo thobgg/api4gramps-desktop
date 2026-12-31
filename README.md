@@ -16,14 +16,15 @@ Not an official project of Gramps or Gramps Web.
 
 The pictures show the fictional demo tree "Falkenrath" (CC0) on a tablet.
 
-**Status: preview.** Version 0.5.4 tested on Linux with Gramps 6.0.6 and a phone; version 0.1.0 also on Windows
+**Status: preview.** Version 0.6.0 tested on Linux with Gramps 6.0.6 and a phone; version 0.1.0 also on Windows
 with Gramps 6.0.8. Connecting by QR code needs gwAnd 1.5 or later. gwAnd 1.5.2 or later is recommended: older
 versions show an error instead of the sign-in when a phone is disconnected. Proposals for families need gwAnd 1.6.1
 or later, which also lists what is waiting in Gramps Desktop. Places, sources and repositories need gwAnd 1.6.2 or
 later and Mobile Access 0.5.1 or later, the relationship between two people gwAnd 1.6.3 or later and Mobile Access
 0.5.2 or later, the blog gwAnd 1.7 or later and Mobile Access 0.5.3 or later, bookmarks and the export gwAnd 1.6.3
-or later and Mobile Access 0.5.4 or later. All of these were tested inside Gramps with a tablet; bookmarks and the
-export so far only with a development build of the next gwAnd version.
+or later and Mobile Access 0.5.4 or later, the search and the lists of events, families and notes gwAnd 1.8 or
+later and Mobile Access 0.6.0 or later. All of these were tested inside Gramps with a tablet; bookmarks, the export,
+the search and the lists so far only with a development build of gwAnd 1.8.
 
 ## How it works
 
@@ -100,6 +101,13 @@ already has open.
 - The export gives the whole tree as Gramps XML, GEDCOM 5.5.1 or CSV, written by the exporters of Gramps Desktop.
   Gramps does not react while it writes. GEDCOM 7 is not available (Gramps 6.0 has no exporter for it); gwAnd up
   to 1.7 still offers it and shows an error.
+- The search finds whole words in names, descriptions, notes, titles and Gramps IDs, without regard to case and
+  accents; gwAnd adds the sign for "beginning with" to the last word. It finds the same objects as Gramps Web, but
+  may show them in another order. Dates and kinds of notes are not searched. The index is kept in memory only, is
+  built at the first search and again after the tree changed (well under a second for a tree of 500 people; not
+  measured with large trees).
+- The lists of events, families and notes are filtered with the filter rules of Gramps Desktop. Where Gramps Web
+  writes the time between two dates itself, Mobile Access uses the wording of Gramps ("about 0 days", "1 day").
 - Until a proposal is accepted, gwAnd shows the previous state, and a new person cannot be opened or edited further.
 - The phone and the computer must be able to reach each other. Guest networks and many public networks keep devices
   apart. USB and Bluetooth tethering of the phone work as well (tested with one phone): choose the address of that
@@ -166,6 +174,10 @@ creates three places and deletes them again:
 GRAMPSHOME=<folder with that tree> MA_BAUM=<name> MA_WEB_URL=http://host:port MA_WEB_USER=<editor account> \
   MA_WEB_PASSFILE=<file with the password> python3 -m unittest tests/test_nachschlagen.py
 ```
+
+Lists and the search (`tests/test_listen_suche.py`) run with any test tree; with the variables of the server and a
+tree exported from it, as above, lists, filters, pages and the hits of the search are compared with Gramps Web
+(read only).
 
 Bookmarks and the export need any test tree; with the variables of the server the answers are also compared with
 Gramps Web (the test sets one bookmark there and removes it):
