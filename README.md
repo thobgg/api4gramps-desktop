@@ -16,13 +16,14 @@ Not an official project of Gramps or Gramps Web.
 
 The pictures show the fictional demo tree "Falkenrath" (CC0) on a tablet.
 
-**Status: preview.** Version 0.5.3 tested on Linux with Gramps 6.0.6 and a phone; version 0.1.0 also on Windows
+**Status: preview.** Version 0.5.4 tested on Linux with Gramps 6.0.6 and a phone; version 0.1.0 also on Windows
 with Gramps 6.0.8. Connecting by QR code needs gwAnd 1.5 or later. gwAnd 1.5.2 or later is recommended: older
 versions show an error instead of the sign-in when a phone is disconnected. Proposals for families need gwAnd 1.6.1
 or later, which also lists what is waiting in Gramps Desktop. Places, sources and repositories need gwAnd 1.6.2 or
 later and Mobile Access 0.5.1 or later, the relationship between two people gwAnd 1.6.3 or later and Mobile Access
-0.5.2 or later, the blog gwAnd 1.7 or later and Mobile Access 0.5.3 or later. All of these were tested inside
-Gramps with a tablet.
+0.5.2 or later, the blog gwAnd 1.7 or later and Mobile Access 0.5.3 or later, bookmarks and the export gwAnd 1.6.3
+or later and Mobile Access 0.5.4 or later. All of these were tested inside Gramps with a tablet; bookmarks and the
+export so far only with a development build of the next gwAnd version.
 
 ## How it works
 
@@ -77,7 +78,8 @@ already has open.
 - When switched on, the service is reachable in every network the computer is connected to. Nobody gets in without
   the code shown in the gramplet, and each code works for one login only. Without signing in, the service does not
   even name the family tree.
-- A paired phone sees the whole family tree, including records marked as private in Gramps.
+- A paired phone sees the whole family tree, including records marked as private in Gramps, and can fetch all of
+  it as a file (export).
 - No sign-in token is stored in plain text. The gramplet keeps only a fingerprint (SHA-256) of each phone's renewal
   token, in the same folder as the proposals. The access token is valid for 15 minutes and kept in memory only, as in
   Gramps Web.
@@ -91,8 +93,13 @@ already has open.
   The relationship to the home person and between two people is shown from gwAnd 1.6.3 on. The blog works as in
   Gramps Web: a post is a source with the tag "Blog" (title, author, the first note as text, the pictures of its
   gallery, an attribute "Date" as YYYY-MM-DD); gwAnd shows the posts from version 1.7 on. The history of
-  changes, reports, DNA matches and the export are not available; gwAnd 1.6.3 or later hides them with Gramps
-  Desktop and keeps bookmarks on the phone.
+  changes, reports and DNA matches are not available; gwAnd 1.6.3 or later hides them with Gramps Desktop.
+- Bookmarks are the one change that is saved without a proposal: a person bookmarked in gwAnd becomes a bookmark of
+  Gramps Desktop (menu "Bookmarks"), which Gramps stores when it closes the tree. People bookmarked only on the
+  phone before Mobile Access 0.5.4 are not carried over.
+- The export gives the whole tree as Gramps XML, GEDCOM 5.5.1 or CSV, written by the exporters of Gramps Desktop.
+  Gramps does not react while it writes. GEDCOM 7 is not available (Gramps 6.0 has no exporter for it); gwAnd up
+  to 1.7 still offers it and shows an error.
 - Until a proposal is accepted, gwAnd shows the previous state, and a new person cannot be opened or edited further.
 - The phone and the computer must be able to reach each other. Guest networks and many public networks keep devices
   apart. USB and Bluetooth tethering of the phone work as well (tested with one phone): choose the address of that
@@ -109,6 +116,10 @@ Needs Gramps 6.0 and gwAnd 1.5 or newer.
    - Windows: `%APPDATA%\gramps\gramps60\plugins`
    - Linux: `~/.local/share/gramps/gramps60/plugins` (no symlink, Gramps does not follow them when searching)
 2. Restart Gramps, open a family tree and add the "Mobile Access" gramplet to the dashboard.
+
+Or with the Addon Manager of Gramps: on its tab "Projects" add a project with the address
+`https://raw.githubusercontent.com/thobgg/api4gramps-desktop/addons/gramps60`, then install "Mobile Access" from the
+list. (Tested with the functions of Gramps behind the Addon Manager, not yet by clicking in its window.)
 
 ## Tests
 
@@ -154,6 +165,13 @@ creates three places and deletes them again:
 ```
 GRAMPSHOME=<folder with that tree> MA_BAUM=<name> MA_WEB_URL=http://host:port MA_WEB_USER=<editor account> \
   MA_WEB_PASSFILE=<file with the password> python3 -m unittest tests/test_nachschlagen.py
+```
+
+Bookmarks and the export need any test tree; with the variables of the server the answers are also compared with
+Gramps Web (the test sets one bookmark there and removes it):
+
+```
+GRAMPSHOME=<folder with a test tree> MA_BAUM=<tree name> python3 -m unittest tests/test_merken_export.py
 ```
 
 ## Translations

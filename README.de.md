@@ -16,12 +16,14 @@ Kein offizielles Projekt von Gramps oder Gramps Web.
 
 Die Bilder zeigen den erfundenen Demo-Baum „Falkenrath“ (CC0) auf einem Tablet.
 
-**Stand: Vorschau.** Version 0.5.3 getestet unter Linux mit Gramps 6.0.6 und einem Handy, Version 0.1.0 auch unter
+**Stand: Vorschau.** Version 0.5.4 getestet unter Linux mit Gramps 6.0.6 und einem Handy, Version 0.1.0 auch unter
 Windows mit Gramps 6.0.8. Verbinden per QR-Code braucht gwAnd ab Version 1.5. Empfohlen ist gwAnd ab 1.5.2: Ältere
 Fassungen zeigen nach dem Trennen eines Handys einen Fehler statt der Anmeldung. Vorschläge für Familien brauchen
 gwAnd ab 1.6.1, das auch anzeigt, was in Gramps Desktop noch wartet. Orte, Quellen und Archive brauchen gwAnd ab
 1.6.2 und Mobile Access ab 0.5.1, die Verwandtschaft zwischen zwei Personen gwAnd ab 1.6.3 und Mobile Access ab
-0.5.2, der Blog gwAnd ab 1.7 und Mobile Access ab 0.5.3. All das wurde in Gramps selbst mit einem Tablet getestet.
+0.5.2, der Blog gwAnd ab 1.7 und Mobile Access ab 0.5.3, Lesezeichen und der Export gwAnd ab 1.6.3 und Mobile Access
+ab 0.5.4. All das wurde in Gramps selbst mit einem Tablet getestet; Lesezeichen und Export bisher nur mit einem
+Entwicklungsstand der nächsten gwAnd-Version.
 
 ## So funktioniert es
 
@@ -82,7 +84,8 @@ die Gramps ohnehin offen hat.
 - Eingeschaltet ist der Dienst in jedem Netz erreichbar, mit dem der Rechner verbunden ist. Ohne den Code aus dem
   Gramplet kommt niemand hinein, und jeder Code gilt nur für eine Anmeldung. Ohne Anmeldung nennt der Dienst nicht
   einmal den Namen des Stammbaums.
-- Ein gekoppeltes Handy sieht den ganzen Stammbaum, auch Datensätze, die in Gramps als privat markiert sind.
+- Ein gekoppeltes Handy sieht den ganzen Stammbaum, auch Datensätze, die in Gramps als privat markiert sind, und
+  kann ihn vollständig als Datei holen (Export).
 - Kein Anmelde-Token liegt im Klartext auf der Platte. Das Gramplet speichert von jedem Handy nur einen Fingerabdruck
   (SHA-256) des Erneuerungs-Tokens, im selben Ordner wie die Vorschläge. Das Zugangs-Token gilt 15 Minuten und liegt
   nur im Speicher, wie bei Gramps Web.
@@ -97,9 +100,14 @@ die Gramps ohnehin offen hat.
   gwAnd bis 1.6.1 fragt sie bei Gramps Desktop nicht ab und zeigt im Reiter „Mehr“ stattdessen einen Hinweis. Der
   Verwandtschaft zur Startperson und zwischen zwei Personen zeigt gwAnd ab 1.6.3. Der Blog funktioniert wie bei
   Gramps Web: Ein Beitrag ist eine Quelle mit dem Tag „Blog“ (Titel, Autor, die erste Notiz als Text, die Bilder
-  ihrer Galerie, ein Attribut „Date“ als JJJJ-MM-TT); gwAnd zeigt die Beiträge ab Version 1.7. Änderungsverlauf, Berichte,
-  DNA-Treffer und der Export stehen nicht zur Verfügung; gwAnd ab 1.6.3 blendet sie bei Gramps Desktop aus und
-  merkt sich Lesezeichen auf dem Handy.
+  ihrer Galerie, ein Attribut „Date“ als JJJJ-MM-TT); gwAnd zeigt die Beiträge ab Version 1.7. Änderungsverlauf,
+  Berichte und DNA-Treffer stehen nicht zur Verfügung; gwAnd ab 1.6.3 blendet sie bei Gramps Desktop aus.
+- Lesezeichen sind die eine Änderung, die ohne Vorschlag gespeichert wird: Eine in gwAnd gemerkte Person wird ein
+  Lesezeichen von Gramps Desktop (Menü „Lesezeichen“); Gramps sichert es, wenn es den Stammbaum schließt. Personen,
+  die vor Mobile Access 0.5.4 nur auf dem Handy gemerkt waren, werden nicht übernommen.
+- Der Export liefert den ganzen Stammbaum als Gramps XML, GEDCOM 5.5.1 oder CSV, geschrieben von den Exportern von
+  Gramps Desktop. Solange reagiert Gramps nicht. GEDCOM 7 gibt es nicht (Gramps 6.0 hat dafür keinen Exporter);
+  gwAnd bis 1.7 bietet es noch an und zeigt dann einen Fehler.
 - Bis ein Vorschlag übernommen ist, zeigt gwAnd den vorigen Stand, und eine neue Person lässt sich noch nicht öffnen
   oder weiter bearbeiten.
 - Handy und Rechner müssen sich gegenseitig erreichen. Gastnetze und viele öffentliche Netze trennen Geräte
@@ -117,6 +125,11 @@ Benötigt Gramps 6.0 und gwAnd ab 1.5.
    - Windows: `%APPDATA%\gramps\gramps60\plugins`
    - Linux: `~/.local/share/gramps/gramps60/plugins` (kein Symlink, Gramps folgt ihnen beim Suchen nicht)
 2. Gramps neu starten, einen Stammbaum öffnen und auf der Übersicht das Gramplet „Mobile Access“ hinzufügen.
+
+Oder mit dem Addon-Manager von Gramps: dort im Reiter „Projekte“ ein Projekt mit der Adresse
+`https://raw.githubusercontent.com/thobgg/api4gramps-desktop/addons/gramps60` hinzufügen, dann „Mobile Access“ aus
+der Liste installieren. (Getestet mit den Funktionen von Gramps hinter dem Addon-Manager, noch nicht durch Klicken
+in seinem Fenster.)
 
 ## Lizenz
 
