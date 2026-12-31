@@ -23,8 +23,7 @@ gwAnd ab 1.6.1, das auch anzeigt, was in Gramps Desktop noch wartet. Orte, Quell
 1.6.2 und Mobile Access ab 0.5.1, die Verwandtschaft zwischen zwei Personen gwAnd ab 1.6.3 und Mobile Access ab
 0.5.2, der Blog gwAnd ab 1.7 und Mobile Access ab 0.5.3, Lesezeichen und der Export gwAnd ab 1.6.3 und Mobile Access
 ab 0.5.4, die Suche und die Listen der Ereignisse, Familien und Notizen gwAnd ab 1.8 und Mobile Access ab 0.6.0.
-All das wurde in Gramps selbst mit einem Tablet getestet; Lesezeichen, Export, Suche und Listen bisher nur mit einem
-Entwicklungsstand von gwAnd 1.8.
+All das wurde in Gramps selbst mit einem Tablet getestet.
 
 ## So funktioniert es
 

@@ -23,8 +23,7 @@ or later, which also lists what is waiting in Gramps Desktop. Places, sources an
 later and Mobile Access 0.5.1 or later, the relationship between two people gwAnd 1.6.3 or later and Mobile Access
 0.5.2 or later, the blog gwAnd 1.7 or later and Mobile Access 0.5.3 or later, bookmarks and the export gwAnd 1.6.3
 or later and Mobile Access 0.5.4 or later, the search and the lists of events, families and notes gwAnd 1.8 or
-later and Mobile Access 0.6.0 or later. All of these were tested inside Gramps with a tablet; bookmarks, the export,
-the search and the lists so far only with a development build of gwAnd 1.8.
+later and Mobile Access 0.6.0 or later. All of these were tested inside Gramps with a tablet.
 
 ## How it works
 
