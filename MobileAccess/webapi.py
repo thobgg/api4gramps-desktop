@@ -733,6 +733,7 @@ class Dienst:
         self.vorschlaege = vorschlaege
         # Called after the phone changed the bookmarks: the Gramplet then redraws the menu of Gramps
         self.nach_lesezeichen = None
+        self.suchindex = None  # full-text index for /api/search/, built at the first search
         self.exporte = {}  # id of the task -> (name in the address, name for the phone, type, bytes, time)
 
     def export_starten(self, fmt):
@@ -824,6 +825,28 @@ class Dienst:
             return 200, {}, {}
         if p == "/api/types/default/event_types/":
             return 200, EREIGNIS_TYPEN, {}
+        # Lists with sorting and filters, and pages with everything around an object, as gwAnd 1.8 asks for them
+        # (module listen). The older, narrower requests of gwAnd keep their answers below.
+        import listen
+        m = re.fullmatch(r"/api/types/default/([a-z_]+)/", p)
+        if m and methode == "GET":
+            return 200, listen.typen(m.group(1)), {}
+        if p == "/api/search/" and methode == "GET":
+            import suche
+            if self.suchindex is None:
+                self.suchindex = suche.Index()
+            aus, gesamt = suche.suche(db, self.suchindex, q)
+            return 200, aus, {"X-Total-Count": str(gesamt)}
+        if p == "/api/tags/" and methode == "GET":
+            aus = listen.schlagworte(db)
+            return 200, aus, {"X-Total-Count": str(len(aus))}
+        m = re.fullmatch(r"/api/(events|families|notes|citations)/(?:([0-9a-f]+)/)?", p)
+        if m and methode == "GET" and ("extend" in q or '"function"' in q.get("rules", "")
+                                       or (not m.group(2) and "sort" in q and m.group(1) in ("events", "families"))):
+            if m.group(2):
+                return 200, listen.eins(db, m.group(1), m.group(2), q), {}
+            aus, gesamt = listen.liste(db, m.group(1), q)
+            return 200, aus, {"X-Total-Count": str(gesamt)}
         if p == "/api/bookmarks/people/" and methode == "GET":
             return 200, list(db.get_bookmarks().get()), {}
         m = re.fullmatch(r"/api/bookmarks/people/([0-9a-f]+)/", p)
@@ -946,9 +969,12 @@ class Dienst:
             # Erweiterung); lookup = Orte, Quellen, Archive, Zitate und Notizen lesen wie bei Gramps Web;
             # relations = /api/relations/<h1>/<h2> und …/all; blog = Quellenliste nach Tag (HasTag), so liest
             # gwAnd die Blogbeiträge von Gramps Web (Quellen mit dem Tag „Blog“); bookmarks = gemerkte Personen
-            # lesen und ändern (/api/bookmarks/people/…); export = /api/exporters/<gramps|ged|csv>/file
+            # lesen und ändern (/api/bookmarks/people/…); export = /api/exporters/<gramps|ged|csv>/file;
+            # lists = Ereignisse, Familien und Notizen als Listen mit Filtern und ihre Seiten (Modul listen);
+            # search = /api/search/ (Modul suche)
             "server": {"name": "api4gramps-desktop",
-                       "features": ["proposals", "lookup", "relations", "blog", "bookmarks", "export"]},
+                       "features": ["proposals", "lookup", "relations", "blog", "bookmarks", "export", "lists",
+                                    "search"]},
             "locale": {"lang": "de_DE", "language": "de"},
             "object_counts": {"people": db.get_number_of_people(), "events": db.get_number_of_events(),
                               "families": db.get_number_of_families(), "media": db.get_number_of_media(),

@@ -369,6 +369,11 @@ class MobileAccessGramplet(Gramplet):
         self.liste_neu()
         self.kopplungen_laden()
         self.dienst = Dienst(db, self.code, db.get_dbname(), self.vorschlaege, self.kopplungen)
+        if getattr(self, "_signale_db", None) is not db:  # once for each tree: hear of every change
+            self._signale_db = db
+            for art in ("person", "family", "event", "place", "source", "citation", "repository", "note", "media"):
+                for was in ("add", "update", "delete", "rebuild"):
+                    self.connect(db, f"{art}-{was}", self.baum_geaendert)
         gramplet = self
 
         class Handler(http.server.BaseHTTPRequestHandler):
@@ -420,6 +425,12 @@ class MobileAccessGramplet(Gramplet):
         GLib.timeout_add_seconds(5, self.adressen_pruefen)
 
     # ── Vorschlagsliste ─────────────────────────────────────────────────
+    def baum_geaendert(self, *_):
+        """Something in the tree changed: the next search of the phone builds its index again."""
+        dienst = getattr(self, "dienst", None)
+        if dienst is not None and dienst.suchindex is not None:
+            dienst.suchindex.veraltet = True
+
     def lesezeichen_neu(self):
         """The phone changed the bookmarks: redraw the menu, if the view in front shows bookmarks of people."""
         from gramps.gui.views.bookmarks import PersonBookmarks
