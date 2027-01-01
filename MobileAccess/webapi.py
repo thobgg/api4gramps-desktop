@@ -780,6 +780,7 @@ class Dienst:
         self.vorschlaege = vorschlaege
         # Called after the phone changed the bookmarks: the Gramplet then redraws the menu of Gramps
         self.nach_lesezeichen = None
+        self.zeigen = None  # the list "look at this" (module zeigen); the Gramplet sets it
         self.suchindex = None  # full-text index for /api/search/, built at the first search
         self.exporte = {}  # id of the task -> (name in the address, name for the phone, type, bytes, time)
 
@@ -945,6 +946,9 @@ class Dienst:
         if p == "/api/desktop/proposals/" and methode == "GET":
             # Eigene Erweiterung (kein Gegenstück in Gramps Web): was noch in Gramps Desktop auf „Übernehmen“ wartet
             return 200, self.vorschlaege.wartende(db) if self.vorschlaege is not None else [], {}
+        if p == "/api/desktop/lookat/" and methode == "GET":
+            # Own extension: what the user of Gramps Desktop put on the list "look at this" for the phone
+            return 200, self.zeigen.antwort(db) if self.zeigen is not None else {"version": 0, "items": []}, {}
         if p == "/api/media/" and methode == "GET":
             aus, gesamt = medien_liste(db, q)
             return 200, aus, {"X-Total-Count": str(gesamt)}
@@ -1019,10 +1023,11 @@ class Dienst:
             # lesen und ändern (/api/bookmarks/people/…); export = /api/exporters/<gramps|ged|csv>/file;
             # lists = Ereignisse, Familien und Notizen als Listen mit Filtern und ihre Seiten (Modul listen);
             # search = /api/search/ (Modul suche); connections = Personenregeln DegreesOfSeparation (umkreis) und
-            # RelationshipPathBetween (Regel von Gramps) für das Beziehungsdiagramm von gwAnd
+            # RelationshipPathBetween (Regel von Gramps) für das Beziehungsdiagramm von gwAnd; lookat =
+            # /api/desktop/lookat/ (eigene Erweiterung): Liste „Schau dir das an“ aus dem Gramplet
             "server": {"name": "api4gramps-desktop",
                        "features": ["proposals", "lookup", "relations", "blog", "bookmarks", "export", "lists",
-                                    "search", "connections"]},
+                                    "search", "connections", "lookat"]},
             "locale": {"lang": "de_DE", "language": "de"},
             "object_counts": {"people": db.get_number_of_people(), "events": db.get_number_of_events(),
                               "families": db.get_number_of_families(), "media": db.get_number_of_media(),

@@ -30,7 +30,7 @@ import threading
 import time
 import urllib.parse
 
-from gi.repository import GLib, Gtk
+from gi.repository import Gdk, GLib, Gtk
 
 from gramps.gen.config import config
 from gramps.gen.const import USER_DATA
@@ -41,6 +41,7 @@ from webapi import Dienst, Fehler, WARTEZEIT_SEKUNDEN, rumpf_lesen  # noqa: E402
 from kopplungen import Kopplungen  # noqa: E402
 from netz import adressen  # noqa: E402
 from vorschlaege import Abgelehnt, Vorschlaege  # noqa: E402
+from zeigen import ARTEN as ZEIG_ARTEN, Zeigen, titel as zeig_titel  # noqa: E402
 from uebersetzung import _  # noqa: E402
 
 # Einstellungen (Gramps legt MobileAccess.ini im Plugin-Ordner an)
@@ -144,6 +145,25 @@ class MobileAccessGramplet(Gramplet):
         self.verlauf.add(self.verlaufbox)
         self.verlauf.connect("notify::expanded", lambda *a: GLib.idle_add(self.platz_anpassen))
         box.pack_start(self.verlauf, False, False, 0)
+        # "Look at this": entries of the tree that the user puts on a list for the phone; changes nothing in the tree
+        self.zeigen = None
+        self._zeigen_dbid = None
+        self.zeigrahmen = Gtk.Expander()
+        zeigbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        knoepfe = Gtk.Box(spacing=6)
+        self.zeigknopf = Gtk.Button(label=_("Add what is selected in Gramps …"))
+        self.zeigknopf.connect("clicked", self.zeigen_waehlen)
+        self.zeigleeren = Gtk.Button(label=_("Clear list"))
+        self.zeigleeren.connect("clicked", lambda *_a: self.zeigen and self.zeigen.leeren())
+        knoepfe.pack_start(self.zeigknopf, False, False, 0)
+        knoepfe.pack_start(self.zeigleeren, False, False, 0)
+        self.zeigliste = Gtk.ListBox()
+        self.zeigliste.set_selection_mode(Gtk.SelectionMode.NONE)
+        zeigbox.pack_start(knoepfe, False, False, 0)
+        zeigbox.pack_start(self.zeigliste, False, False, 0)
+        self.zeigrahmen.add(zeigbox)
+        self.zeigrahmen.connect("notify::expanded", lambda *a: GLib.idle_add(self.platz_anpassen))
+        box.pack_start(self.zeigrahmen, False, False, 0)
         self.meldung = Gtk.Label(label="", xalign=0)
         self.meldung.set_line_wrap(True)
         box.pack_start(self.meldung, False, False, 0)
@@ -188,6 +208,82 @@ class MobileAccessGramplet(Gramplet):
         elif self.server is None:
             self.info.set_text(_("gwAnd has no access."))  # sonst bliebe der Hinweis von vor dem Öffnen stehen
         self.kopplungen_laden()
+        self.zeigen_laden()
+
+    # ── "Look at this" ──────────────────────────────────────────────────
+    def zeigen_laden(self):
+        """The list belongs to the family tree, like the proposals; it can be filled while sharing is off."""
+        db = self.dbstate.db
+        dbid = db.get_dbid() if db is not None and db.is_open() else None
+        if dbid != self._zeigen_dbid:
+            self._zeigen_dbid = dbid
+            self.zeigen = Zeigen(dbid) if dbid else None
+            if self.zeigen:
+                self.zeigen.beobachter.append(self.zeigen_neu)
+            if getattr(self, "dienst", None) is not None:
+                self.dienst.zeigen = self.zeigen
+        self.zeigen_neu()
+
+    def zeig_arten(self):
+        """Kind -> its name in the language of Gramps."""
+        return {"person": _("Person"), "family": _("Family"), "event": _("Event"), "place": _("Place"),
+                "source": _("Source"), "citation": _("Citation"), "repository": _("Repository"), "note": _("Note"),
+                "media": _("Media")}
+
+    def zeigen_aktive(self):
+        """[(kind, handle, title)]: what is the active entry of each kind in Gramps right now."""
+        db, aus = self.dbstate.db, []
+        if db is None or not db.is_open():
+            return aus
+        for art, (nav, name) in ZEIG_ARTEN.items():
+            try:
+                handle = self.uistate.get_active(nav)
+            except Exception:  # a kind Gramps keeps no history for
+                handle = None
+            if handle and getattr(db, f"has_{name}_handle")(handle):
+                aus.append((art, handle, zeig_titel(db, art, getattr(db, f"get_{name}_from_handle")(handle))))
+        return aus
+
+    def zeigen_waehlen(self, knopf):
+        """Menu of the entries selected in Gramps, one for each kind; choosing one puts it on the list."""
+        menue = Gtk.Menu()
+        namen_ = self.zeig_arten()
+        aktive = self.zeigen_aktive()
+        for art, handle, text in aktive:
+            punkt = Gtk.MenuItem(label=f"{namen_[art]}: {text}")
+            punkt.connect("activate", lambda _p, a=art, h=handle: self.zeigen.hinzu(self.dbstate.db, a, h))
+            menue.append(punkt)
+        if not aktive:
+            leer = Gtk.MenuItem(label=_("Nothing is selected in Gramps yet."))
+            leer.set_sensitive(False)
+            menue.append(leer)
+        menue.show_all()
+        self._zeigmenue = menue  # keeps it alive while it is open
+        menue.attach_to_widget(knopf, None)
+        menue.popup_at_widget(knopf, Gdk.Gravity.SOUTH_WEST, Gdk.Gravity.NORTH_WEST, None)  # below the button
+
+    def zeigen_neu(self):
+        for kind in self.zeigliste.get_children():
+            self.zeigliste.remove(kind)
+        z, db = self.zeigen, self.dbstate.db
+        eintraege = z.liste(db) if z and db is not None and db.is_open() else []
+        self.zeigrahmen.set_label(_("Look at this: shown on the phone ({count})").format(count=len(eintraege)))
+        namen_ = self.zeig_arten()
+        for e in eintraege:
+            zeile = Gtk.Box(spacing=6)
+            text = Gtk.Label(label=f"{namen_[e['object_type']]}: {e['title']} ({e['gramps_id']})", xalign=0)
+            text.set_line_wrap(True)
+            zeile.pack_start(text, True, True, 0)
+            weg = Gtk.Button(label=_("Remove"))
+            weg.set_valign(Gtk.Align.CENTER)
+            weg.connect("clicked", lambda _k, eid=e["id"]: self.zeigen.entfernen(eid))
+            zeile.pack_end(weg, False, False, 0)
+            self.zeigliste.add(zeile)
+        self.zeigleeren.set_sensitive(bool(eintraege))
+        self.zeigrahmen.set_visible(z is not None)
+        self.zeigliste.show_all()
+        GLib.idle_add(self.platz_anpassen)
+        return False
 
     # ── Paired phones ───────────────────────────────────────────────────
     def kopplungen_laden(self):
@@ -369,6 +465,8 @@ class MobileAccessGramplet(Gramplet):
         self.liste_neu()
         self.kopplungen_laden()
         self.dienst = Dienst(db, self.code, db.get_dbname(), self.vorschlaege, self.kopplungen)
+        self.zeigen_laden()
+        self.dienst.zeigen = self.zeigen
         if getattr(self, "_signale_db", None) is not db:  # once for each tree: hear of every change
             self._signale_db = db
             for art in ("person", "family", "event", "place", "source", "citation", "repository", "note", "media"):
