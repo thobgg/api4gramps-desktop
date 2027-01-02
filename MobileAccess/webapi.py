@@ -41,7 +41,7 @@ from gramps.gen.utils.place import conv_lat_lon
 
 import medien
 from kopplungen import Kopplungen
-from vorschlaege import Abgelehnt, Konflikt
+from vorschlaege import Abgelehnt, FOTO_MAX, KeinBild, Konflikt, Unbekannt, ZuGross
 from uebersetzung import _
 
 GESCHLECHT = {Person.MALE: "M", Person.FEMALE: "F", Person.UNKNOWN: "U"}
@@ -420,7 +420,10 @@ MAX_RUMPF = 1024 * 1024  # bytes of request body; more -> 413
 WARTEZEIT_SEKUNDEN = 30  # a connection that sends nothing for this long is closed
 
 
-def rumpf_lesen(kopf, rfile):
+FOTO_WEG = "/api/desktop/media"  # the only request with a large body: a picture from gwAnd
+
+
+def rumpf_lesen(kopf, rfile, pfad=""):
     """Request body according to Content-Length. Raises Fehler 400 for an unusable length and 413 for too much."""
     try:
         laenge = int(kopf.get("Content-Length") or 0)
@@ -428,7 +431,7 @@ def rumpf_lesen(kopf, rfile):
         raise Fehler(400, "Invalid Content-Length")
     if laenge < 0:
         raise Fehler(400, "Invalid Content-Length")
-    if laenge > MAX_RUMPF:
+    if laenge > (FOTO_MAX if urlparse(pfad).path.rstrip("/") == FOTO_WEG else MAX_RUMPF):
         raise Fehler(413, "Request too large")
     return rfile.read(laenge) if laenge else b""
 
@@ -989,6 +992,21 @@ class Dienst:
             return 200, roh(db.get_event_from_handle(m.group(1))), {}
         if self.vorschlaege is not None and methode in ("POST", "PUT", "DELETE"):
             try:
+                if p == FOTO_WEG + "/" and methode == "POST":
+                    # Own extension: a photo for a person in one step. With Gramps Web, gwAnd needs three requests
+                    # for it; here the picture becomes one proposal.
+                    if not q.get("person") or q.get("primary", "0") not in ("0", "1"):
+                        raise Fehler(422, "person and primary=0|1 expected")
+                    try:
+                        vid = self.vorschlaege.foto_vorschlagen(db, q["person"], rumpf or b"", q.get("desc", ""),
+                                                                q.get("primary") == "1")
+                    except Unbekannt:
+                        raise Fehler(404, "Object does not exist")
+                    except ZuGross:
+                        raise Fehler(413, "Request too large")
+                    except KeinBild:
+                        raise Fehler(415, _("This is not a JPEG picture that can be read"))
+                    return 201, {"proposal": vid}, {}
                 if p == "/api/objects/" and methode == "POST":
                     return 201, self.vorschlaege.objekte_anlegen(db, _json(rumpf)), {}
                 m = re.fullmatch(r"/api/(people|events|families)/([0-9a-f]+)/", p)
@@ -1024,10 +1042,13 @@ class Dienst:
             # lists = Ereignisse, Familien und Notizen als Listen mit Filtern und ihre Seiten (Modul listen);
             # search = /api/search/ (Modul suche); connections = Personenregeln DegreesOfSeparation (umkreis) und
             # RelationshipPathBetween (Regel von Gramps) für das Beziehungsdiagramm von gwAnd; lookat =
-            # /api/desktop/lookat/ (eigene Erweiterung): Liste „Schau dir das an“ aus dem Gramplet
+            # /api/desktop/lookat/ (eigene Erweiterung): Liste „Schau dir das an“ aus dem Gramplet; media_upload =
+            # POST /api/desktop/media/ (eigene Erweiterung): Foto für eine Person als Vorschlag, höchstens
+            # max_upload Bytes
             "server": {"name": "api4gramps-desktop",
                        "features": ["proposals", "lookup", "relations", "blog", "bookmarks", "export", "lists",
-                                    "search", "connections", "lookat"]},
+                                    "search", "connections", "lookat", "media_upload"],
+                       "max_upload": FOTO_MAX},
             "locale": {"lang": "de_DE", "language": "de"},
             "object_counts": {"people": db.get_number_of_people(), "events": db.get_number_of_events(),
                               "families": db.get_number_of_families(), "media": db.get_number_of_media(),

@@ -70,6 +70,8 @@ def zurueck(wert, schema):
             if k == "_class" or k not in props:
                 continue  # z. B. "year" an Date oder "profile"/"extended": nur zum Lesen
             aus[k] = zurueck(v, props[k])
+        if name == "MediaRef" and aus.get("rect") == []:
+            aus["rect"] = None  # the API shows "no region" as an empty list (webapi._api_form), Gramps keeps None
         if name == "Date":
             # gwAnd schickt sortval 0 (die Gramps Web API rechnet nach); ohne Sortierwert gälte das Datum in Gramps
             # als leer (Sortierung, Filter). Daher aus dem Datum selbst berechnen, wie Gramps es beim Bearbeiten tut.

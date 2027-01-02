@@ -36,6 +36,7 @@ Grundsätze (keine Datenverluste, alles nachvollziehbar):
 """
 import json
 import os
+import shutil
 import time
 import uuid
 
@@ -43,7 +44,9 @@ from gramps.gen.const import USER_DATA
 from gramps.gen.datehandler import displayer as datumsanzeige
 from gramps.gen.db import DbTxn
 from gramps.gen.display.name import displayer as namen
+from gramps.gen.lib import Media, MediaRef
 from gramps.gen.lib.json_utils import data_to_object, object_to_dict
+from gramps.gen.utils.id import create_id
 
 from rueckweg import gleich, schema_von, vollstaendig_umkehrbar, zurueck
 from uebersetzung import _
@@ -62,7 +65,13 @@ ERLAUBT = {
 }
 UNSICHTBAR = {"birth_ref_index", "death_ref_index"}  # ergeben sich aus der Liste der Ereignisse
 NEU_ERLAUBT = {"Event", "Person", "Family", "Place"}
-REIHENFOLGE = ["Place", "Event", "Person", "Family"]  # beim Anlegen; ein Objekt verweist nur auf frühere
+REIHENFOLGE = ["Media", "Place", "Event", "Person", "Family"]  # beim Anlegen; ein Objekt verweist nur auf frühere
+# Photos from gwAnd (foto_vorschlagen): the picture waits as a file next to the proposals and reaches the media
+# folder of the tree only with "Accept".
+FOTO_MAX = 4 * 1024 * 1024  # bytes of one picture; gwAnd makes pictures smaller than this before sending
+FOTOS_HOECHSTENS = 20       # waiting pictures, so that a paired phone cannot fill the disk; as many discarded are kept
+FOTO_ORDNER = "gwAnd"       # folder inside the media folder of the tree for accepted pictures
+FOTO_TEXT_MAX = 500         # characters of the description
 ART_ZU_KLASSE = {"people": "Person", "events": "Event", "families": "Family", "places": "Place"}
 AENDERBAR = {"people", "events", "families"}
 OFFEN_FRIST = 3600  # Sekunden: ein neues Ereignis oder ein neuer Ort, den danach kein Vorschlag verwendet, verfällt
@@ -76,6 +85,38 @@ class Abgelehnt(Exception):
 
 class Konflikt(Exception):
     pass
+
+
+class Unbekannt(Exception):
+    """The object a request names is not in the tree."""
+
+
+class ZuGross(Exception):
+    pass
+
+
+class KeinBild(Exception):
+    pass
+
+
+def jpeg_pruefen(daten):
+    """Raises KeinBild unless the bytes are a JPEG picture that can be read (the content counts, not a header)."""
+    import gi
+    gi.require_version("GdkPixbuf", "2.0")
+    from gi.repository import GdkPixbuf, GLib
+    lader = GdkPixbuf.PixbufLoader()
+    try:
+        lader.write(daten)
+        lader.close()
+    except GLib.Error:
+        try:
+            lader.close()
+        except GLib.Error:
+            pass
+        raise KeinBild()
+    art = lader.get_format()
+    if art is None or art.get_name() != "jpeg" or lader.get_pixbuf() is None:
+        raise KeinBild()
 
 
 def _holen(db, klasse, handle):
@@ -306,6 +347,96 @@ class Vorschlaege:
         self._speichern()  # erst danach antwortet das Gramplet gwAnd
         for e in eintraege:
             self.offen_objekte.pop(e["handle"], None)
+
+    # ── Photos ────────────────────────────────────────────────────────────
+    @staticmethod
+    def _foto(v):
+        """The entry of the new picture in a proposal, or None."""
+        return next((o for o in v["objekte"] if o["neu"] and o["klasse"] == "Media" and o.get("datei")), None)
+
+    def foto_pfad(self, v):
+        """Where the picture of a proposal waits, or None if the proposal has none."""
+        o = self._foto(v)
+        return os.path.join(self.ordner, "fotos", o["datei"]) if o else None
+
+    def foto_vorschlagen(self, db, person_handle, daten, text="", haupt=False):
+        """
+        A picture from gwAnd for a person, as a proposal: the file waits in the folder of Mobile Access. "Accept"
+        copies it into the media folder of the tree, adds the media object and links it to the person.
+        -> id of the proposal
+        """
+        person = _holen(db, "Person", person_handle)
+        if person is None:
+            raise Unbekannt()
+        if len(daten) > FOTO_MAX:
+            raise ZuGross()
+        if len(text) > FOTO_TEXT_MAX:
+            raise Abgelehnt(_("The description of the photo is too long (at most {count} characters)").format(
+                count=FOTO_TEXT_MAX))
+        if sum(1 for v in self.liste if self._foto(v)) >= FOTOS_HOECHSTENS:
+            raise Konflikt(_("{count} photos are already waiting in Gramps Desktop. Accept or discard some there "
+                             "first.").format(count=FOTOS_HOECHSTENS))
+        jpeg_pruefen(daten)
+        if not vollstaendig_umkehrbar(person, _api(person)):
+            raise Abgelehnt(_("This record cannot be changed from gwAnd safely"))
+        vid = uuid.uuid4().hex
+        ordner = os.path.join(self.ordner, "fotos")
+        os.makedirs(ordner, exist_ok=True)
+        with open(os.path.join(ordner, vid + ".jpg"), "wb") as f:
+            f.write(daten)
+            f.flush()
+            os.fsync(f.fileno())
+        medium = Media()
+        medium.set_handle(create_id())
+        medium.set_mime_type("image/jpeg")
+        medium.set_description(text)
+        verweis = MediaRef()
+        verweis.set_reference_handle(medium.handle)
+        zeile = _("New main picture") if haupt else _("New photo")
+        name = namen.display(person)
+        self.alle.append({"id": vid, "zeit": _jetzt(), "status": "offen", "titel": name, "objekte": [
+            {"klasse": "Media", "handle": medium.handle, "neu": True, "daten": _api(medium), "datei": vid + ".jpg",
+             "text": [f"{zeile}: {text}" if text else zeile]},
+            {"klasse": "Person", "handle": person_handle, "neu": False, "name": name,
+             "felder": {"media_list": {"art": "voranstellen" if haupt else "anhaengen",
+                                       "eintraege": [object_to_dict(verweis)], "text": []}}}]})
+        self._speichern()  # only then gwAnd gets its answer
+        return vid
+
+    def _foto_ablegen(self, db, v, o):
+        """Copies the waiting picture into the media folder of the tree and enters path and checksum. -> full path"""
+        from gramps.gen.utils.file import create_checksum, media_path
+        person = next((_holen(db, "Person", x["handle"]) for x in v["objekte"] if x["klasse"] == "Person"), None)
+        ordner = os.path.join(media_path(db), FOTO_ORDNER)
+        stamm = time.strftime("%Y-%m-%d_%H%M%S") + ("_" + "".join(
+            c for c in person.gramps_id if c.isalnum() or c in "-_") if person is not None else "")
+        try:
+            os.makedirs(ordner, exist_ok=True)
+            name, i = stamm + ".jpg", 1
+            while os.path.exists(os.path.join(ordner, name)):
+                i += 1
+                name = f"{stamm}_{i}.jpg"
+            ziel = os.path.join(ordner, name)
+            shutil.copyfile(self.foto_pfad(v), ziel)
+        except OSError:
+            raise Abgelehnt(_("The picture could not be saved in the media folder of the tree ({folder})").format(
+                folder=ordner))
+        o["daten"]["path"] = os.path.join(FOTO_ORDNER, name)
+        o["daten"]["checksum"] = create_checksum(ziel)
+        if not o["daten"].get("desc"):
+            o["daten"]["desc"] = os.path.splitext(name)[0]  # like Gramps, which takes the file name when there is no title
+        return ziel
+
+    def _fotos_aufraeumen(self):
+        """Of the discarded proposals only the newest keep their picture; accepted ones never need theirs again."""
+        verworfen = [v for v in self.alle if v["status"] == "verworfen" and self._foto(v)]
+        weg = verworfen[:-FOTOS_HOECHSTENS] if len(verworfen) > FOTOS_HOECHSTENS else []
+        weg += [v for v in self.alle if v["status"] in ("uebernommen", "zurueckgeholt") and self._foto(v)]
+        for v in weg:
+            try:
+                os.remove(self.foto_pfad(v))
+            except OSError:
+                pass
 
     # ── Namen und Zeilen für neue Personen und Familien ───────────────────
     @staticmethod
@@ -800,6 +931,8 @@ class Vorschlaege:
         Gründe (Konflikt, fehlender Datensatz), nicht ein gerade offenes Bearbeitungsfenster.
         """
         neu = {o["handle"]: o["klasse"] for o in v["objekte"] if o["neu"]}
+        if self._foto(v) and not os.path.exists(self.foto_pfad(v)):
+            return _("The picture of this proposal is no longer there")
         if mit_editor:
             grund = self._editor_grund(v["objekte"] + [{"handle": h, "name": self._name(db, v, h)}
                                                        for h in self._mitgeaendert(db, v)])
@@ -858,6 +991,25 @@ class Vorschlaege:
             obj = _holen(db, klasse, h)
             vorher[h] = object_to_dict(obj) if obj is not None else None
         neue_obj = {}
+        abgelegt = [self._foto_ablegen(db, v, o) for o in neue if o["klasse"] == "Media" and o.get("datei")]
+        try:
+            self._schreiben(db, v, neue, alte, neue_obj)
+        except Exception:
+            for pfad in abgelegt:  # nothing reached the tree, so the copy must not stay either
+                try:
+                    os.remove(pfad)
+                except OSError:
+                    pass
+            raise
+        self._protokollieren({"zeit": _jetzt(True), "vorschlag": vid, "aktion": "uebernommen",
+                              "objekte": [{"klasse": klasse, "handle": h, "vorher": vorher[h],
+                                           "nachher": object_to_dict(_holen(db, klasse, h))} for klasse, h in betroffen]})
+        v["status"], v["erledigt"] = "uebernommen", _jetzt()
+        self._speichern()
+        self._fotos_aufraeumen()
+        return [db_obj.gramps_id for db_obj in (_holen(db, o["klasse"], o["handle"]) for o in neue)]
+
+    def _schreiben(self, db, v, neue, alte, neue_obj):
         with DbTxn(f"gwAnd: {self.beschreibung(v)}"[:200], db) as trans:
             for o in neue:
                 obj = self._neu_objekt(o["klasse"], o["daten"])
@@ -876,6 +1028,8 @@ class Vorschlaege:
                         d[k] = zurueck(f["neu"], schema[k])
                     elif f["art"] == "anhaengen" and k != "event_ref_list":
                         d[k] = d[k] + [zurueck(x, schema[k]["items"]) for x in f["eintraege"]]
+                    elif f["art"] == "voranstellen":  # the main picture of a person is the first of its list
+                        d[k] = [zurueck(x, schema[k]["items"]) for x in f["eintraege"]] + d[k]
                 obj = data_to_object(d)
                 f = o["felder"].get("event_ref_list")
                 if f and f["art"] == "anhaengen":
@@ -888,22 +1042,19 @@ class Vorschlaege:
                 if o["klasse"] == "Family":
                     self._verweise_pflegen(db, alt_obj, obj, trans)
                 getattr(db, f"commit_{o['klasse'].lower()}")(obj, trans)
-        self._protokollieren({"zeit": _jetzt(True), "vorschlag": vid, "aktion": "uebernommen",
-                              "objekte": [{"klasse": klasse, "handle": h, "vorher": vorher[h],
-                                           "nachher": object_to_dict(_holen(db, klasse, h))} for klasse, h in betroffen]})
-        v["status"], v["erledigt"] = "uebernommen", _jetzt()
-        self._speichern()
-        return [db_obj.gramps_id for db_obj in (_holen(db, o["klasse"], o["handle"]) for o in neue)]
 
     def verwerfen(self, vid):
         v = next(x for x in self.alle if x["id"] == vid and x["status"] == "offen")
         v["status"], v["erledigt"] = "verworfen", _jetzt()
         self._protokollieren({"zeit": _jetzt(True), "vorschlag": vid, "aktion": "verworfen"})
         self._speichern()
+        self._fotos_aufraeumen()
 
     def wiederherstellen(self, vid):
         """Verworfenen Vorschlag wieder in die offene Liste holen."""
         v = next(x for x in self.alle if x["id"] == vid and x["status"] == "verworfen")
+        if self._foto(v) and not os.path.exists(self.foto_pfad(v)):
+            raise Abgelehnt(_("The picture of this proposal is no longer there"))
         v["status"] = "offen"
         v.pop("erledigt", None)
         self._protokollieren({"zeit": _jetzt(True), "vorschlag": vid, "aktion": "wiederhergestellt"})

@@ -30,7 +30,7 @@ import threading
 import time
 import urllib.parse
 
-from gi.repository import Gdk, GLib, Gtk
+from gi.repository import Gdk, GdkPixbuf, GLib, Gtk
 
 from gramps.gen.config import config
 from gramps.gen.const import USER_DATA
@@ -395,7 +395,14 @@ class MobileAccessGramplet(Gramplet):
             address=adresse, code=self.code)
         einmal = _("The code is valid for one login, then a new one appears. A paired phone stays signed in, also "
                    "after restarting Gramps, until you disconnect it or it is unused for 90 days.")
-        self.info.set_text(f"{hinweis}\n{hand}\n{einmal}\n{netz}")
+        zeilen = [GLib.markup_escape_text(z) for z in (hinweis, hand, einmal, netz)]
+        if self.im_lan:
+            zeilen.append("%s <a href=\"%s\">%s</a>" % (
+                GLib.markup_escape_text(_("Away from home: connect the phone to your home network with a VPN, for "
+                                          "example WireGuard of a FRITZ!Box.")),
+                GLib.markup_escape_text(_("https://github.com/thobgg/api4gramps-desktop#away-from-home")),
+                GLib.markup_escape_text(_("Instructions"))))
+        self.info.set_markup("\n".join(zeilen))
         GLib.idle_add(self.platz_anpassen)
 
     def neuer_code(self):
@@ -479,7 +486,7 @@ class MobileAccessGramplet(Gramplet):
 
             def _bearbeiten(self):
                 try:
-                    rumpf = rumpf_lesen(self.headers, self.rfile)
+                    rumpf = rumpf_lesen(self.headers, self.rfile, self.path)
                 except Fehler as e:  # too large or unusable: answer without reading it, then close
                     self.close_connection = True
                     status, obj, kopf = e.status, {"error": {"code": e.status, "message": e.text}}, {}
@@ -548,6 +555,14 @@ class MobileAccessGramplet(Gramplet):
             dauerhaft = v_alle.pruefen(db, v, mit_editor=False) if grund else None
             self._hinweise[v["id"]] = grund
             zeile = Gtk.Box(spacing=6)
+            bild = v_alle.foto_pfad(v)
+            if bild:  # a small view of the waiting picture
+                try:
+                    vorschau = Gtk.Image.new_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_size(bild, 96, 96))
+                    vorschau.set_valign(Gtk.Align.START)
+                    zeile.pack_start(vorschau, False, False, 0)
+                except GLib.Error:
+                    pass
             links = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
             kopf = Gtk.Label(xalign=0)
             kopf.set_markup("<b>%s</b>  %s" % (GLib.markup_escape_text(v["titel"]), v["zeit"]))

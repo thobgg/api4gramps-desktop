@@ -47,7 +47,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
     def _bearbeiten(self):
         try:
-            rumpf = rumpf_lesen(self.headers, self.rfile)
+            rumpf = rumpf_lesen(self.headers, self.rfile, self.path)
         except Fehler as e:  # too large or unusable: answer without reading it, then close
             self.close_connection = True
             status, obj, kopf = e.status, {"error": {"code": e.status, "message": e.text}}, {}

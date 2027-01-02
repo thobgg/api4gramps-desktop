@@ -16,6 +16,8 @@ Not an official project of Gramps or Gramps Web.
 
 The pictures show the fictional demo tree "Falkenrath" (CC0) on a tablet.
 
+gwAnd runs on Android phones and tablets; where this page says "phone", a tablet works the same way.
+
 **Status: preview.** Version 0.7.0 tested on Linux with Gramps 6.0.6 and a phone; version 0.1.0 also on Windows
 with Gramps 6.0.8. Connecting by QR code needs gwAnd 1.5 or later. gwAnd 1.5.2 or later is recommended: older
 versions show an error instead of the sign-in when a phone is disconnected. Proposals for families need gwAnd 1.6.1
@@ -88,6 +90,29 @@ already has open.
 - The connection is not encrypted (HTTP). Use it only in your own trusted network, not on public Wi-Fi.
 - A firewall on the computer must allow the chosen TCP port (default 5059) from the network the phone is in.
 
+## Away from home
+
+Mobile Access does not encrypt the connection and is meant for your own network. Away from home it can still be used
+safely when the phone is connected to the home network with a VPN. It then behaves as in the Wi-Fi at home: same
+address, same pairing, nothing to set up again.
+
+With a FRITZ!Box:
+
+1. In the FRITZ!Box, add a WireGuard connection for a single device ("Internet > Permit Access > VPN (WireGuard)").
+   The manufacturer's guide: <https://fritz.com/service/vpn/>
+2. Install the app "WireGuard" on the phone and scan the QR code of the FRITZ!Box.
+3. Away from home, switch WireGuard on, then open gwAnd as usual.
+
+Keep in mind:
+
+- Gramps must be running on the computer with sharing switched on; the computer must not be asleep.
+- The phone must have been paired at home before.
+- In a foreign Wi-Fi with the same address range as at home (FRITZ!Boxes use 192.168.178.x by default) the
+  connection does not come up. Mobile data does not have this problem.
+- Other routers and VPN services work as well, as long as the phone reaches the computer under its home address.
+
+This way has not been tested yet.
+
 ## Limits
 
 - Places, sources, repositories, citations and notes can be read, but not changed. gwAnd shows them from version
@@ -116,6 +141,13 @@ already has open.
   event, place, source, citation, repository, note or media object that is active in Gramps. It holds up to 50
   entries, is kept for each tree and changes nothing in the tree. gwAnd shows it when it starts or reloads; the
   phone is not notified.
+- A photo from gwAnd (camera or gallery, for a person) arrives as a proposal with a small view of the picture. gwAnd
+  makes it smaller first (longest side 2560 pixels, at most 4 MB) and stores it anew, so the place of the shot and
+  other data inside the file are lost. "Accept" copies it into the folder `gwAnd` inside the media folder of the tree
+  (without a media folder, Gramps uses your pictures folder) and links it to the person. Undoing removes the entry
+  from the tree; the file stays in the media folder. At most 20 photos can wait; of discarded ones the newest 20
+  are kept for "Restore". Photos for events or sources, changing the main picture later, regions of faces and text
+  recognition are not available.
 - Until a proposal is accepted, gwAnd shows the previous state, and a new person cannot be opened or edited further.
 - The phone and the computer must be able to reach each other. Guest networks and many public networks keep devices
   apart. USB and Bluetooth tethering of the phone work as well (tested with one phone): choose the address of that
@@ -186,6 +218,8 @@ GRAMPSHOME=<folder with that tree> MA_BAUM=<name> MA_WEB_URL=http://host:port MA
 Lists and the search (`tests/test_listen_suche.py`) run with any test tree; with the variables of the server and a
 tree exported from it, as above, lists, filters, pages and the hits of the search are compared with Gramps Web
 (read only).
+
+Photos (`tests/test_fotos.py`) need any test tree and no server.
 
 The same file tests the people around a person for the relationship chart and compares them with Gramps Web. The
 list "Look at this" (`tests/test_zeigen.py`) needs any test tree and no server.

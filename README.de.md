@@ -16,6 +16,8 @@ Kein offizielles Projekt von Gramps oder Gramps Web.
 
 Die Bilder zeigen den erfundenen Demo-Baum „Falkenrath“ (CC0) auf einem Tablet.
 
+gwAnd läuft auf Android-Handys und -Tablets; wo hier „Handy“ steht, geht ein Tablet genauso.
+
 **Stand: Vorschau.** Version 0.7.0 getestet unter Linux mit Gramps 6.0.6 und einem Handy, Version 0.1.0 auch unter
 Windows mit Gramps 6.0.8. Verbinden per QR-Code braucht gwAnd ab Version 1.5. Empfohlen ist gwAnd ab 1.5.2: Ältere
 Fassungen zeigen nach dem Trennen eines Handys einen Fehler statt der Anmeldung. Vorschläge für Familien brauchen
@@ -95,6 +97,29 @@ die Gramps ohnehin offen hat.
 - Eine Firewall auf dem Rechner muss den gewählten TCP-Port (Vorgabe 5059) aus dem Netz zulassen, in dem das Handy
   ist.
 
+## Von unterwegs
+
+Mobile Access verschlüsselt die Verbindung nicht und ist für das eigene Netz gedacht. Von unterwegs geht es trotzdem
+sicher, wenn das Handy über ein VPN mit dem Heimnetz verbunden ist. Dann verhält es sich wie im WLAN daheim: gleiche
+Adresse, gleiche Kopplung, nichts neu einzurichten.
+
+Mit einer FRITZ!Box:
+
+1. In der FRITZ!Box unter „Internet › Freigaben › VPN (WireGuard)“ eine Verbindung für ein einzelnes Gerät anlegen.
+   Die Anleitung des Herstellers: <https://fritz.com/service/vpn/>
+2. Auf dem Handy die App „WireGuard“ installieren und den QR-Code der FRITZ!Box scannen.
+3. Unterwegs WireGuard einschalten, dann gwAnd wie gewohnt öffnen.
+
+Zu beachten:
+
+- Gramps muss am Rechner laufen und die Freigabe eingeschaltet sein; der Rechner darf nicht im Ruhezustand sein.
+- Das Handy muss daheim schon einmal gekoppelt worden sein.
+- In einem fremden WLAN mit demselben Adressbereich wie daheim (bei FRITZ!Boxen ab Werk 192.168.178.x) kommt die
+  Verbindung nicht zustande. Über Mobilfunk gibt es das Problem nicht.
+- Andere Router und VPN-Dienste gehen ebenso, solange das Handy den Rechner darüber unter seiner Heimadresse erreicht.
+
+Dieser Weg ist noch nicht getestet.
+
 ## Grenzen
 
 - Orte, Quellen, Archive, Zitate und Notizen lassen sich lesen, aber nicht ändern. gwAnd zeigt sie ab Version 1.6.2;
@@ -125,6 +150,13 @@ die Gramps ohnehin offen hat.
   gerade gewählt ist – Person, Familie, Ereignis, Ort, Quelle, Zitat, Archiv, Notiz oder Medium. Sie fasst bis zu
   50 Einträge, wird je Stammbaum gespeichert und ändert nichts am Stammbaum. gwAnd zeigt sie beim Start und beim
   Neuladen; das Handy wird nicht benachrichtigt.
+- Ein Foto aus gwAnd (Kamera oder Galerie, für eine Person) kommt als Vorschlag mit kleiner Vorschau an. gwAnd
+  verkleinert es vorher (längste Kante 2560 Pixel, höchstens 4 MB) und speichert es neu; dabei gehen der Aufnahmeort
+  und andere Angaben in der Datei verloren. „Übernehmen“ kopiert es in den Ordner `gwAnd` im Medienordner des
+  Stammbaums (ohne Medienordner nimmt Gramps Ihren Bilderordner) und hängt es an die Person. Rückgängig entfernt den
+  Eintrag aus dem Stammbaum; die Datei bleibt im Medienordner. Höchstens 20 Fotos können warten; von verworfenen
+  bleiben die neuesten 20 für „Wiederherstellen“ erhalten. Fotos an Ereignissen oder Quellen, das Hauptbild
+  nachträglich ändern, Gesichtsausschnitte und Texterkennung gibt es nicht.
 - Bis ein Vorschlag übernommen ist, zeigt gwAnd den vorigen Stand, und eine neue Person lässt sich noch nicht öffnen
   oder weiter bearbeiten.
 - Handy und Rechner müssen sich gegenseitig erreichen. Gastnetze und viele öffentliche Netze trennen Geräte
