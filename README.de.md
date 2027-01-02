@@ -16,14 +16,15 @@ Kein offizielles Projekt von Gramps oder Gramps Web.
 
 Die Bilder zeigen den erfundenen Demo-Baum „Falkenrath“ (CC0) auf einem Tablet.
 
-**Stand: Vorschau.** Version 0.6.0 getestet unter Linux mit Gramps 6.0.6 und einem Handy, Version 0.1.0 auch unter
+**Stand: Vorschau.** Version 0.7.0 getestet unter Linux mit Gramps 6.0.6 und einem Handy, Version 0.1.0 auch unter
 Windows mit Gramps 6.0.8. Verbinden per QR-Code braucht gwAnd ab Version 1.5. Empfohlen ist gwAnd ab 1.5.2: Ältere
 Fassungen zeigen nach dem Trennen eines Handys einen Fehler statt der Anmeldung. Vorschläge für Familien brauchen
 gwAnd ab 1.6.1, das auch anzeigt, was in Gramps Desktop noch wartet. Orte, Quellen und Archive brauchen gwAnd ab
 1.6.2 und Mobile Access ab 0.5.1, die Verwandtschaft zwischen zwei Personen gwAnd ab 1.6.3 und Mobile Access ab
 0.5.2, der Blog gwAnd ab 1.7 und Mobile Access ab 0.5.3, Lesezeichen und der Export gwAnd ab 1.6.3 und Mobile Access
-ab 0.5.4, die Suche und die Listen der Ereignisse, Familien und Notizen gwAnd ab 1.8 und Mobile Access ab 0.6.0.
-All das wurde in Gramps selbst mit einem Tablet getestet.
+ab 0.5.4, die Suche und die Listen der Ereignisse, Familien und Notizen gwAnd ab 1.8 und Mobile Access ab 0.6.0,
+das Beziehungsdiagramm und die Liste „Schau dir das an“ gwAnd ab 1.9 und Mobile Access ab 0.7.0. All das wurde in
+Gramps selbst mit einem Tablet getestet, die Liste „Schau dir das an“ mit einer Person darauf.
 
 ## So funktioniert es
 
@@ -117,6 +118,13 @@ die Gramps ohnehin offen hat.
 - Die Listen der Ereignisse, Familien und Notizen werden mit den Filterregeln von Gramps Desktop gefiltert. Wo
   Gramps Web die Zeit zwischen zwei Daten selbst ausschreibt, verwendet Mobile Access die Schreibweise von Gramps
   („um 0 Tage“, „1 Tag“).
+- Das Beziehungsdiagramm zeigt die Personen bis zu einer gewählten Zahl von Schritten um eine Person und die Kette
+  zwischen zwei Blutsverwandten. Eine Kette, die über eine Ehe läuft (etwa zum Schwager), wird nicht gefunden;
+  Gramps Web findet sie ab API 3.27.
+- Die Liste „Schau dir das an“ wird im Gramplet gefüllt: „In Gramps Gewähltes hinzufügen“ bietet an, was in Gramps
+  gerade gewählt ist – Person, Familie, Ereignis, Ort, Quelle, Zitat, Archiv, Notiz oder Medium. Sie fasst bis zu
+  50 Einträge, wird je Stammbaum gespeichert und ändert nichts am Stammbaum. gwAnd zeigt sie beim Start und beim
+  Neuladen; das Handy wird nicht benachrichtigt.
 - Bis ein Vorschlag übernommen ist, zeigt gwAnd den vorigen Stand, und eine neue Person lässt sich noch nicht öffnen
   oder weiter bearbeiten.
 - Handy und Rechner müssen sich gegenseitig erreichen. Gastnetze und viele öffentliche Netze trennen Geräte

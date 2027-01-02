@@ -16,14 +16,16 @@ Not an official project of Gramps or Gramps Web.
 
 The pictures show the fictional demo tree "Falkenrath" (CC0) on a tablet.
 
-**Status: preview.** Version 0.6.0 tested on Linux with Gramps 6.0.6 and a phone; version 0.1.0 also on Windows
+**Status: preview.** Version 0.7.0 tested on Linux with Gramps 6.0.6 and a phone; version 0.1.0 also on Windows
 with Gramps 6.0.8. Connecting by QR code needs gwAnd 1.5 or later. gwAnd 1.5.2 or later is recommended: older
 versions show an error instead of the sign-in when a phone is disconnected. Proposals for families need gwAnd 1.6.1
 or later, which also lists what is waiting in Gramps Desktop. Places, sources and repositories need gwAnd 1.6.2 or
 later and Mobile Access 0.5.1 or later, the relationship between two people gwAnd 1.6.3 or later and Mobile Access
 0.5.2 or later, the blog gwAnd 1.7 or later and Mobile Access 0.5.3 or later, bookmarks and the export gwAnd 1.6.3
 or later and Mobile Access 0.5.4 or later, the search and the lists of events, families and notes gwAnd 1.8 or
-later and Mobile Access 0.6.0 or later. All of these were tested inside Gramps with a tablet.
+later and Mobile Access 0.6.0 or later, the relationship chart and the list "Look at this" gwAnd 1.9 or later and
+Mobile Access 0.7.0 or later. All of these were tested inside Gramps with a tablet; the list "Look at this" with
+one person on it.
 
 ## How it works
 
@@ -107,6 +109,13 @@ already has open.
   measured with large trees).
 - The lists of events, families and notes are filtered with the filter rules of Gramps Desktop. Where Gramps Web
   writes the time between two dates itself, Mobile Access uses the wording of Gramps ("about 0 days", "1 day").
+- The relationship chart shows the people up to a chosen number of steps around a person, and the chain between two
+  blood relatives. A chain that runs over a marriage (to a brother-in-law, for example) is not found; Gramps Web
+  finds it from API 3.27 on.
+- The list "Look at this" is filled in the gramplet: "Add what is selected in Gramps" offers the person, family,
+  event, place, source, citation, repository, note or media object that is active in Gramps. It holds up to 50
+  entries, is kept for each tree and changes nothing in the tree. gwAnd shows it when it starts or reloads; the
+  phone is not notified.
 - Until a proposal is accepted, gwAnd shows the previous state, and a new person cannot be opened or edited further.
 - The phone and the computer must be able to reach each other. Guest networks and many public networks keep devices
   apart. USB and Bluetooth tethering of the phone work as well (tested with one phone): choose the address of that
@@ -177,6 +186,9 @@ GRAMPSHOME=<folder with that tree> MA_BAUM=<name> MA_WEB_URL=http://host:port MA
 Lists and the search (`tests/test_listen_suche.py`) run with any test tree; with the variables of the server and a
 tree exported from it, as above, lists, filters, pages and the hits of the search are compared with Gramps Web
 (read only).
+
+The same file tests the people around a person for the relationship chart and compares them with Gramps Web. The
+list "Look at this" (`tests/test_zeigen.py`) needs any test tree and no server.
 
 Bookmarks and the export need any test tree; with the variables of the server the answers are also compared with
 Gramps Web (the test sets one bookmark there and removes it):
