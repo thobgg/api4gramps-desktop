@@ -4,7 +4,7 @@
   "i": "Mobile Access",
   "t": 10,
   "d": "Gibt den geöffneten Stammbaum für die Android-App gwAnd im Heimnetz frei (Vorschau). Änderungen vom Handy kommen als Vorschläge und werden erst nach Bestätigung gespeichert.",
-  "v": "0.7.0",
+  "v": "0.8.0",
   "g": "6.0",
   "s": 1,
   "a": 0,
