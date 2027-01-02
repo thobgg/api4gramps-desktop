@@ -26,8 +26,8 @@ later and Mobile Access 0.5.1 or later, the relationship between two people gwAn
 0.5.2 or later, the blog gwAnd 1.7 or later and Mobile Access 0.5.3 or later, bookmarks and the export gwAnd 1.6.3
 or later and Mobile Access 0.5.4 or later, the search and the lists of events, families and notes gwAnd 1.8 or
 later and Mobile Access 0.6.0 or later, the relationship chart and the list "Look at this" gwAnd 1.9 or later and
-Mobile Access 0.7.0 or later. All of these were tested inside Gramps with a tablet; the list "Look at this" with
-one person on it.
+Mobile Access 0.7.0 or later, photos gwAnd 1.9.1 or later and Mobile Access 0.8.0 or later. All of these were
+tested inside Gramps with a tablet; the list "Look at this" with one person on it.
 
 ## How it works
 
