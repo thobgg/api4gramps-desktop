@@ -18,6 +18,22 @@ The pictures show the fictional demo tree "Falkenrath" (CC0) on a tablet.
 
 gwAnd runs on Android phones and tablets; where this page says "phone", a tablet works the same way.
 
+## In five steps
+
+1. **gwAnd on the phone:** download the file `gwAnd-<version>.apk` from the
+   [gwAnd page](https://github.com/thobgg/gwAnd/releases/latest) and install it.
+2. **Mobile Access in Gramps:** install it as described under [Installing](#installing-for-testing), then restart
+   Gramps.
+3. **Show the gramplet:** open a family tree, choose "Dashboard" on the left, right-click on the empty area,
+   "Add a gramplet" › "Mobile Access".
+4. **Switch it on:** turn on the switch "Share with gwAnd". If the firewall of the computer asks, allow access in
+   your own (private) network.
+5. **Pair:** The phone is in the same Wi-Fi. Scan the QR code in the gramplet with the phone camera and confirm in
+   gwAnd. The family tree appears. A short video shows the pairing: <https://youtu.be/SGdOvI5Fg6I>
+
+If it stops working later: is Gramps running, the family tree open and the switch on? Is the phone in the Wi-Fi at
+home, the normal one and not the guest Wi-Fi? If so, scan the QR code again; the computer has probably been given a new address in the network.
+
 **Status: preview.** Version 0.9.0 tested on Linux with Gramps 6.0.6 and a phone; version 0.1.0 also on Windows
 with Gramps 6.0.8. Connecting by QR code needs gwAnd 1.5 or later. gwAnd 1.5.2 or later is recommended: older
 versions show an error instead of the sign-in when a phone is disconnected. Proposals for families need gwAnd 1.6.1

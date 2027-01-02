@@ -18,6 +18,22 @@ Die Bilder zeigen den erfundenen Demo-Baum „Falkenrath“ (CC0) auf einem Tabl
 
 gwAnd läuft auf Android-Handys und -Tablets; wo hier „Handy“ steht, geht ein Tablet genauso.
 
+## In fünf Schritten
+
+1. **gwAnd aufs Handy:** die Datei `gwAnd-<Version>.apk` von der
+   [gwAnd-Seite](https://github.com/thobgg/gwAnd/releases/latest) laden und installieren.
+2. **Mobile Access in Gramps:** wie unter [Einrichten](#einrichten-zum-ausprobieren) beschrieben installieren, dann
+   Gramps neu starten.
+3. **Gramplet einblenden:** Stammbaum öffnen, links „Übersicht“ wählen, mit der rechten Maustaste auf die freie
+   Fläche klicken, „Ein Gramplet hinzufügen“ › „Mobile Access“.
+4. **Einschalten:** den Schalter „Für gwAnd freigeben“ umlegen. Fragt die Firewall des Rechners nach, den Zugriff im
+   eigenen (privaten) Netz erlauben.
+5. **Koppeln:** Das Handy ist im selben WLAN. Den QR-Code im Gramplet mit der Handykamera scannen und in gwAnd
+   bestätigen. Der Stammbaum erscheint. Ein kurzes Video zeigt das Koppeln (englisch): <https://youtu.be/SGdOvI5Fg6I>
+
+Geht es später einmal nicht mehr: Läuft Gramps, ist der Stammbaum offen und der Schalter an? Ist das Handy im WLAN
+zu Hause, und zwar im normalen, nicht im Gast-WLAN? Wenn ja, den QR-Code neu scannen; der Rechner hat dann vermutlich eine neue Adresse im Netz bekommen.
+
 **Stand: Vorschau.** Version 0.9.0 getestet unter Linux mit Gramps 6.0.6 und einem Handy, Version 0.1.0 auch unter
 Windows mit Gramps 6.0.8. Verbinden per QR-Code braucht gwAnd ab Version 1.5. Empfohlen ist gwAnd ab 1.5.2: Ältere
 Fassungen zeigen nach dem Trennen eines Handys einen Fehler statt der Anmeldung. Vorschläge für Familien brauchen
