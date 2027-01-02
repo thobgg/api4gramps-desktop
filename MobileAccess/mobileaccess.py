@@ -37,7 +37,7 @@ from gramps.gen.const import USER_DATA
 from gramps.gen.plug import Gramplet
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))  # webapi.py liegt daneben
-from webapi import Dienst, Fehler, WARTEZEIT_SEKUNDEN, rumpf_lesen  # noqa: E402
+from webapi import Dienst, Fehler, WARTEZEIT_SEKUNDEN, fassung, rumpf_lesen  # noqa: E402
 from kopplungen import Kopplungen  # noqa: E402
 from netz import adressen  # noqa: E402
 from vorschlaege import Abgelehnt, Vorschlaege  # noqa: E402
@@ -89,6 +89,9 @@ class MobileAccessGramplet(Gramplet):
         self.port = Gtk.SpinButton.new_with_range(1024, 65535, 1)
         self.port.set_value(CONFIG.get("netz.port"))
         self.port.connect("value-changed", self.einstellung_geaendert)
+        version = Gtk.Label(label=_("Version {version}").format(version=fassung()))
+        version.get_style_context().add_class("dim-label")
+        netz.pack_start(version, False, False, 0)
         netz.pack_start(Gtk.Label(label=_("Port")), False, False, 0)
         netz.pack_start(self.port, False, False, 0)
         # QR-Code zum Koppeln: gwAnd per Handykamera scannen statt Adresse und Code abzutippen

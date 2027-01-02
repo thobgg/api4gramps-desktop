@@ -18,7 +18,7 @@ The pictures show the fictional demo tree "Falkenrath" (CC0) on a tablet.
 
 gwAnd runs on Android phones and tablets; where this page says "phone", a tablet works the same way.
 
-**Status: preview.** Version 0.7.0 tested on Linux with Gramps 6.0.6 and a phone; version 0.1.0 also on Windows
+**Status: preview.** Version 0.8.0 tested on Linux with Gramps 6.0.6 and a phone; version 0.1.0 also on Windows
 with Gramps 6.0.8. Connecting by QR code needs gwAnd 1.5 or later. gwAnd 1.5.2 or later is recommended: older
 versions show an error instead of the sign-in when a phone is disconnected. Proposals for families need gwAnd 1.6.1
 or later, which also lists what is waiting in Gramps Desktop. Places, sources and repositories need gwAnd 1.6.2 or

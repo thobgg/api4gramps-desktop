@@ -61,6 +61,8 @@ class FotoTest(Grundlage):
         server = self.anfrage("GET", "/api/metadata/")[1]["server"]
         self.assertIn("media_upload", server["features"])
         self.assertEqual(server["max_upload"], 4 * 1024 * 1024)
+        import re
+        self.assertTrue(re.fullmatch(r"\d+\.\d+\.\d+", server["version"]), server["version"])
 
     def test_wartet_und_aendert_nichts(self):
         vorher = len(self.person.get_media_list())

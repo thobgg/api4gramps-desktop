@@ -537,3 +537,8 @@ msgstr ""
 #: vorschlaege.py:1078
 msgid "Changed in Gramps since it was accepted; not reverted to avoid losing that change"
 msgstr ""
+
+#: mobileaccess.py
+#, python-brace-format
+msgid "Version {version}"
+msgstr ""

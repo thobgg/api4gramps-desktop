@@ -420,6 +420,17 @@ MAX_RUMPF = 1024 * 1024  # bytes of request body; more -> 413
 WARTEZEIT_SEKUNDEN = 30  # a connection that sends nothing for this long is closed
 
 
+def fassung():
+    """Version of Mobile Access, read from the registration file next to this module (its only place); "" if unreadable."""
+    try:
+        with open(os.path.join(os.path.dirname(os.path.realpath(__file__)), "mobileaccess.gpr.py"),
+                  encoding="utf-8") as f:
+            m = re.search(r'^\s*version="([^"]+)"', f.read(), re.M)
+        return m.group(1) if m else ""
+    except OSError:
+        return ""
+
+
 FOTO_WEG = "/api/desktop/media"  # the only request with a large body: a picture from gwAnd
 
 
@@ -1044,8 +1055,8 @@ class Dienst:
             # RelationshipPathBetween (Regel von Gramps) für das Beziehungsdiagramm von gwAnd; lookat =
             # /api/desktop/lookat/ (eigene Erweiterung): Liste „Schau dir das an“ aus dem Gramplet; media_upload =
             # POST /api/desktop/media/ (eigene Erweiterung): Foto für eine Person als Vorschlag, höchstens
-            # max_upload Bytes
-            "server": {"name": "api4gramps-desktop",
+            # max_upload Bytes. version = Fassung von Mobile Access
+            "server": {"name": "api4gramps-desktop", "version": fassung(),
                        "features": ["proposals", "lookup", "relations", "blog", "bookmarks", "export", "lists",
                                     "search", "connections", "lookat", "media_upload"],
                        "max_upload": FOTO_MAX},

@@ -530,3 +530,8 @@ msgstr "Zu diesem Vorschlag gibt es keinen Protokolleintrag"
 #: vorschlaege.py:1078
 msgid "Changed in Gramps since it was accepted; not reverted to avoid losing that change"
 msgstr "Seit dem Übernehmen in Gramps geändert; nicht zurückgeholt, damit diese Änderung nicht verloren geht"
+
+#: mobileaccess.py
+#, python-brace-format
+msgid "Version {version}"
+msgstr "Version {version}"

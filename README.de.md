@@ -18,7 +18,7 @@ Die Bilder zeigen den erfundenen Demo-Baum „Falkenrath“ (CC0) auf einem Tabl
 
 gwAnd läuft auf Android-Handys und -Tablets; wo hier „Handy“ steht, geht ein Tablet genauso.
 
-**Stand: Vorschau.** Version 0.7.0 getestet unter Linux mit Gramps 6.0.6 und einem Handy, Version 0.1.0 auch unter
+**Stand: Vorschau.** Version 0.8.0 getestet unter Linux mit Gramps 6.0.6 und einem Handy, Version 0.1.0 auch unter
 Windows mit Gramps 6.0.8. Verbinden per QR-Code braucht gwAnd ab Version 1.5. Empfohlen ist gwAnd ab 1.5.2: Ältere
 Fassungen zeigen nach dem Trennen eines Handys einen Fehler statt der Anmeldung. Vorschläge für Familien brauchen
 gwAnd ab 1.6.1, das auch anzeigt, was in Gramps Desktop noch wartet. Orte, Quellen und Archive brauchen gwAnd ab
