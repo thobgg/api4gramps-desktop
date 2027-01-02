@@ -111,7 +111,7 @@ Keep in mind:
   connection does not come up. Mobile data does not have this problem.
 - Other routers and VPN services work as well, as long as the phone reaches the computer under its home address.
 
-This way has not been tested yet.
+Tested with one phone on mobile data and the WireGuard VPN of a FRITZ!Box.
 
 ## Limits
 

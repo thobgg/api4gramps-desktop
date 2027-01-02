@@ -119,7 +119,7 @@ Zu beachten:
   Verbindung nicht zustande. Über Mobilfunk gibt es das Problem nicht.
 - Andere Router und VPN-Dienste gehen ebenso, solange das Handy den Rechner darüber unter seiner Heimadresse erreicht.
 
-Dieser Weg ist noch nicht getestet.
+Getestet mit einem Handy im Mobilfunk und dem WireGuard-VPN einer FRITZ!Box.
 
 ## Grenzen
 
