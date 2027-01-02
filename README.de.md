@@ -18,7 +18,7 @@ Die Bilder zeigen den erfundenen Demo-Baum „Falkenrath“ (CC0) auf einem Tabl
 
 gwAnd läuft auf Android-Handys und -Tablets; wo hier „Handy“ steht, geht ein Tablet genauso.
 
-**Stand: Vorschau.** Version 0.8.0 getestet unter Linux mit Gramps 6.0.6 und einem Handy, Version 0.1.0 auch unter
+**Stand: Vorschau.** Version 0.9.0 getestet unter Linux mit Gramps 6.0.6 und einem Handy, Version 0.1.0 auch unter
 Windows mit Gramps 6.0.8. Verbinden per QR-Code braucht gwAnd ab Version 1.5. Empfohlen ist gwAnd ab 1.5.2: Ältere
 Fassungen zeigen nach dem Trennen eines Handys einen Fehler statt der Anmeldung. Vorschläge für Familien brauchen
 gwAnd ab 1.6.1, das auch anzeigt, was in Gramps Desktop noch wartet. Orte, Quellen und Archive brauchen gwAnd ab
@@ -26,7 +26,8 @@ gwAnd ab 1.6.1, das auch anzeigt, was in Gramps Desktop noch wartet. Orte, Quell
 0.5.2, der Blog gwAnd ab 1.7 und Mobile Access ab 0.5.3, Lesezeichen und der Export gwAnd ab 1.6.3 und Mobile Access
 ab 0.5.4, die Suche und die Listen der Ereignisse, Familien und Notizen gwAnd ab 1.8 und Mobile Access ab 0.6.0,
 das Beziehungsdiagramm und die Liste „Schau dir das an“ gwAnd ab 1.9 und Mobile Access ab 0.7.0, Fotos gwAnd ab 1.9.1
-und Mobile Access ab 0.8.0. All das wurde in Gramps selbst mit einem Tablet getestet, die Liste „Schau dir das an“
+und Mobile Access ab 0.8.0, die Zeitleiste über den ganzen Stammbaum und die Karte gwAnd ab 1.10 und Mobile Access
+ab 0.9.0. All das wurde in Gramps selbst mit einem Tablet getestet, die Liste „Schau dir das an“
 mit einer Person darauf.
 
 ## So funktioniert es
@@ -151,6 +152,10 @@ Getestet mit einem Handy im Mobilfunk und dem WireGuard-VPN einer FRITZ!Box.
   gerade gewählt ist – Person, Familie, Ereignis, Ort, Quelle, Zitat, Archiv, Notiz oder Medium. Sie fasst bis zu
   50 Einträge, wird je Stammbaum gespeichert und ändert nichts am Stammbaum. gwAnd zeigt sie beim Start und beim
   Neuladen; das Handy wird nicht benachrichtigt.
+- Die Zeitleiste über den ganzen Stammbaum und die Karte aller Orte zeigt gwAnd ab 1.10, beide mit Filter nach
+  einer Person, ihren Vorfahren oder Nachkommen. Ein Ort erscheint nur auf der Karte, wenn er in Gramps Breite und
+  Länge hat. Für beide schickt Mobile Access alle Ereignisse des Stammbaums in einer Antwort (unter einer Sekunde
+  bei 2500 Ereignissen; mit großen Bäumen nicht gemessen).
 - Ein Foto aus gwAnd (Kamera oder Galerie, für eine Person) kommt als Vorschlag mit kleiner Vorschau an. gwAnd
   verkleinert es vorher (längste Kante 2560 Pixel, höchstens 4 MB) und speichert es neu; dabei gehen der Aufnahmeort
   und andere Angaben in der Datei verloren. „Übernehmen“ kopiert es in den Ordner `gwAnd` im Medienordner des

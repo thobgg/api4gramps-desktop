@@ -18,7 +18,7 @@ The pictures show the fictional demo tree "Falkenrath" (CC0) on a tablet.
 
 gwAnd runs on Android phones and tablets; where this page says "phone", a tablet works the same way.
 
-**Status: preview.** Version 0.8.0 tested on Linux with Gramps 6.0.6 and a phone; version 0.1.0 also on Windows
+**Status: preview.** Version 0.9.0 tested on Linux with Gramps 6.0.6 and a phone; version 0.1.0 also on Windows
 with Gramps 6.0.8. Connecting by QR code needs gwAnd 1.5 or later. gwAnd 1.5.2 or later is recommended: older
 versions show an error instead of the sign-in when a phone is disconnected. Proposals for families need gwAnd 1.6.1
 or later, which also lists what is waiting in Gramps Desktop. Places, sources and repositories need gwAnd 1.6.2 or
@@ -26,7 +26,8 @@ later and Mobile Access 0.5.1 or later, the relationship between two people gwAn
 0.5.2 or later, the blog gwAnd 1.7 or later and Mobile Access 0.5.3 or later, bookmarks and the export gwAnd 1.6.3
 or later and Mobile Access 0.5.4 or later, the search and the lists of events, families and notes gwAnd 1.8 or
 later and Mobile Access 0.6.0 or later, the relationship chart and the list "Look at this" gwAnd 1.9 or later and
-Mobile Access 0.7.0 or later, photos gwAnd 1.9.1 or later and Mobile Access 0.8.0 or later. All of these were
+Mobile Access 0.7.0 or later, photos gwAnd 1.9.1 or later and Mobile Access 0.8.0 or later, the timeline over the
+whole tree and the map gwAnd 1.10 or later and Mobile Access 0.9.0 or later. All of these were
 tested inside Gramps with a tablet; the list "Look at this" with one person on it.
 
 ## How it works
@@ -141,6 +142,10 @@ Tested with one phone on mobile data and the WireGuard VPN of a FRITZ!Box.
   event, place, source, citation, repository, note or media object that is active in Gramps. It holds up to 50
   entries, is kept for each tree and changes nothing in the tree. gwAnd shows it when it starts or reloads; the
   phone is not notified.
+- The timeline over the whole tree and the map of all places are shown by gwAnd 1.10 or later, both with a filter
+  for a person, their ancestors or descendants. A place is on the map only if it has latitude and longitude in
+  Gramps. For both, Mobile Access sends all events of the tree in one answer (less than a second for 2500 events;
+  not measured with large trees).
 - A photo from gwAnd (camera or gallery, for a person) arrives as a proposal with a small view of the picture. gwAnd
   makes it smaller first (longest side 2560 pixels, at most 4 MB) and stores it anew, so the place of the shot and
   other data inside the file are lost. "Accept" copies it into the folder `gwAnd` inside the media folder of the tree
@@ -222,7 +227,9 @@ tree exported from it, as above, lists, filters, pages and the hits of the searc
 Photos (`tests/test_fotos.py`) need any test tree and no server.
 
 The same file tests the people around a person for the relationship chart and compares them with Gramps Web. The
-list "Look at this" (`tests/test_zeigen.py`) needs any test tree and no server.
+list "Look at this" (`tests/test_zeigen.py`) needs any test tree and no server. The timeline and the map
+(`tests/test_zeit_karte.py`) need any test tree; with the variables of the server and a local tree that is an export
+of the tree on the server, the answers are also compared with Gramps Web.
 
 Bookmarks and the export need any test tree; with the variables of the server the answers are also compared with
 Gramps Web (the test sets one bookmark there and removes it):
