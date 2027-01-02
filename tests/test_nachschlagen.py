@@ -62,6 +62,15 @@ class Web:
         self.token = None
         self.token = self.anfrage("POST", "/api/token/", rumpf=daten)[1]["access_token"]
 
+    _eine = None
+
+    @classmethod
+    def eine(cls):
+        """One sign-in for all test classes of a run: Gramps Web limits the number of sign-ins (429)."""
+        if cls._eine is None:
+            cls._eine = cls()
+        return cls._eine
+
     def anfrage(self, methode, pfad, q=None, rumpf=None):
         kopf = {"Content-Type": "application/json"}
         if self.token:
@@ -178,7 +187,7 @@ class NachschlagenVergleichTest(Grundlage):
 
     @classmethod
     def setUpClass(cls):
-        cls.web = Web()  # einmal anmelden: Gramps Web begrenzt die Zahl der Anmeldungen
+        cls.web = Web.eine()  # einmal anmelden: Gramps Web begrenzt die Zahl der Anmeldungen
         status, liste, _ = cls.web.anfrage("GET", "/api/places/", {"keys": "handle"})
         assert status == 200, liste
         cls.orte_web = {o["handle"] for o in liste}

@@ -332,7 +332,7 @@ class VergleichTest(Lokal):
 
     @classmethod
     def setUpClass(cls):
-        cls.web = Web()
+        cls.web = Web.eine()
         status, liste, _ = cls.web.anfrage("GET", "/api/places/", {"keys": "handle"})
         assert status == 200, liste
         cls.orte_web = {o["handle"] for o in liste}

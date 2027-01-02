@@ -230,7 +230,7 @@ def erweitert(db, obj, extend):
 # ── Filters: the rules of Gramps, named as in Gramps Web ────────────────────
 
 _KLASSEN = {"events": ("Event", "event"), "families": ("Family", "family"), "notes": ("Note", "note"),
-            "citations": ("Citation", "citation")}
+            "citations": ("Citation", "citation"), "places": ("Place", "place")}
 
 
 def _regel(art, eintrag):

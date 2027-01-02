@@ -562,11 +562,41 @@ def ereignisse_liste(db, q):
     aus = []
     for e in evs:
         d = roh(e)
-        if q.get("profile"):
+        if q.get("profile") and "rules" in q:
+            # events by handle: the timeline of gwAnd takes its labels from here ("Birth - Surname, Given" and the
+            # date), in the language of the request
+            import listen
+            d["profile"] = listen.ereignis_profil(db, e, _sprache(q.get("locale")), listen._teile(q))
+        elif q.get("profile"):
             d["profile"] = dict(_ereignis_kurz(db, e, None, True), participants={"people": [], "families": []},
                                 references={})
         aus.append(_schluessel(d, q.get("keys")))
     return aus, len(aus)
+
+
+def orte_koordinaten(db):
+    """All places that have coordinates, with their full name, for the map of gwAnd: [{handle, name, lat, long}]."""
+    aus = []
+    for ort in db.iter_places():
+        lat, lon = _koord(ort)
+        if lat is not None:
+            aus.append({"handle": ort.handle, "lat": lat, "long": lon, "name": orte.display(db, ort)})
+    return aus
+
+
+def uebersetzungen(sprache, strings):
+    """[{original, translation}] in one of the languages of Gramps; a word Gramps does not know comes back as it is."""
+    from gramps.gen.const import GRAMPS_LOCALE
+    if sprache != "en" and sprache not in GRAMPS_LOCALE.get_language_dict().values():
+        raise Fehler(404, "Not found")
+    try:
+        woerter = json.loads(strings)
+        if not isinstance(woerter, list) or not all(isinstance(w, str) for w in woerter):
+            raise ValueError
+    except (ValueError, TypeError):
+        raise Fehler(422, "strings: a JSON list of texts expected")
+    uebersetze = _sprache(sprache).translation.sgettext
+    return [{"original": w, "translation": uebersetze(w) if w else w} for w in woerter]
 
 
 # ── Places, sources, repositories, citations, notes (read only) ─────────────
@@ -610,6 +640,14 @@ def _abfrage(rules):
     if m:
         return "like", m.group(1), m.group(2)
     raise Fehler(400, _("This filter is not supported yet"))
+
+
+def _ortsregel(rules):
+    """True if the filter names something else than the two rules read by _abfrage."""
+    try:
+        return any(r.get("name") not in ("MatchesQuery", "HasTag") for r in json.loads(rules).get("rules", []))
+    except (ValueError, AttributeError, TypeError):
+        return False
 
 
 def _art_text(loc, typ):
@@ -724,7 +762,11 @@ def nachschlag_liste(db, art, q):
     ein, mehr = _ARTEN[art]
     hat, hole = getattr(db, f"has_{ein}_handle"), getattr(db, f"get_{ein}_from_handle")
     loc = _sprache(q.get("locale"))
-    if "rules" in q:
+    if "rules" in q and art == "places" and _ortsregel(q["rules"]):
+        import listen  # a place rule of Gramps itself, e.g. IsEnclosedBy for "places inside this one"
+        objekte = [hole(h) for h in listen.gefiltert(db, "places", q["rules"])]
+        objekte.sort(key=lambda o: o.gramps_id)
+    elif "rules" in q:
         abfrage = _abfrage(q["rules"])
         if abfrage[0] == "handles":
             objekte = [hole(h) for h in abfrage[1] if hat(h)]
@@ -909,6 +951,12 @@ class Dienst:
                 return 200, listen.eins(db, m.group(1), m.group(2), q), {}
             aus, gesamt = listen.liste(db, m.group(1), q)
             return 200, aus, {"X-Total-Count": str(gesamt)}
+        if p == "/api/places/coordinates/" and methode == "GET":
+            aus = orte_koordinaten(db)
+            return 200, aus, {"X-Total-Count": str(len(aus))}
+        m = re.fullmatch(r"/api/translations/([A-Za-z_-]+)/", p)
+        if m and methode == "GET":
+            return 200, uebersetzungen(m.group(1), q.get("strings", "[]")), {}
         if p == "/api/bookmarks/people/" and methode == "GET":
             return 200, list(db.get_bookmarks().get()), {}
         m = re.fullmatch(r"/api/bookmarks/people/([0-9a-f]+)/", p)
@@ -943,8 +991,8 @@ class Dienst:
             if q.get("profile"):
                 d["profile"] = person_profil_voll(db, person)
             if q.get("extend"):
-                d["extended"] = person_erweitert(db, person)
-            return 200, d, {}
+                d["extended"] = person_erweitert(db, person, q["extend"])
+            return 200, _schluessel(d, q.get("keys")), {}
         if p == "/api/families/" and methode == "GET":
             aus, gesamt = familien_liste(db, q)
             return 200, aus, {"X-Total-Count": str(gesamt)}
@@ -1055,10 +1103,13 @@ class Dienst:
             # RelationshipPathBetween (Regel von Gramps) für das Beziehungsdiagramm von gwAnd; lookat =
             # /api/desktop/lookat/ (eigene Erweiterung): Liste „Schau dir das an“ aus dem Gramplet; media_upload =
             # POST /api/desktop/media/ (eigene Erweiterung): Foto für eine Person als Vorschlag, höchstens
-            # max_upload Bytes. version = Fassung von Mobile Access
+            # max_upload Bytes. timeline = was die Zeitleiste über den Baum fragt: alle Ereignisse mit keys,
+            # Ereignisse nach Handle mit profile=self, eine Person mit keys und extend, Personenregeln
+            # IsLessThanNthGeneration…Of, Ortsregel IsEnclosedBy; map = /api/places/coordinates/ und
+            # /api/translations/<Sprache>. version = Fassung von Mobile Access
             "server": {"name": "api4gramps-desktop", "version": fassung(),
                        "features": ["proposals", "lookup", "relations", "blog", "bookmarks", "export", "lists",
-                                    "search", "connections", "lookat", "media_upload"],
+                                    "search", "connections", "lookat", "media_upload", "timeline", "map"],
                        "max_upload": FOTO_MAX},
             "locale": {"lang": "de_DE", "language": "de"},
             "object_counts": {"people": db.get_number_of_people(), "events": db.get_number_of_events(),
