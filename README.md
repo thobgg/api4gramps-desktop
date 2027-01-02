@@ -52,7 +52,7 @@ tested inside Gramps with a tablet; the list "Look at this" with one person on i
   the family it belongs to arrive as one proposal.
 - gwAnd can ask which proposals are still waiting, to show them until they are accepted.
 - Other changes (events shared between people, changing a family event, replacing a parent in one step, deleting,
-  merging, sources, citations, photos) are refused with a reason.
+  merging, sources, citations) are refused with a reason.
 
 Gramps Desktop stays the only program that opens the family tree. All access goes through the connection Gramps
 already has open.

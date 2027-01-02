@@ -55,7 +55,7 @@ mit einer Person darauf.
   Familienereignis. Eine neue Person und die Familie, zu der sie gehört, kommen als ein Vorschlag an.
 - gwAnd kann abfragen, welche Vorschläge noch warten, und sie bis zum Übernehmen anzeigen.
 - Andere Änderungen (zwischen Personen geteilte Ereignisse, ein Familienereignis ändern, einen Elternteil in einem
-  Schritt ersetzen, löschen, zusammenführen, Quellen, Zitate, Fotos) lehnt die Erweiterung mit Begründung ab.
+  Schritt ersetzen, löschen, zusammenführen, Quellen, Zitate) lehnt die Erweiterung mit Begründung ab.
 
 Gramps Desktop bleibt das einzige Programm, das den Stammbaum öffnet. Alle Zugriffe laufen über die Verbindung,
 die Gramps ohnehin offen hat.
